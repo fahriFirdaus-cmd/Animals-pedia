@@ -1,0 +1,13 @@
+{
+  "n": 1133,
+  "api_accuracy": 0.9541,
+  "tflite_accuracy": 0.9559,
+  "agreement_api_vs_tflite_pct": 99.47,
+  "api_rejected_pct": 4.94,
+  "roundtrip_mean_ms": 7.21,
+  "roundtrip_p95_ms": 9.04,
+  "server_inference_mean_ms": 3.2,
+  "server_total_mean_ms": 4.7,
+  "throughput_req_per_s": 143.27,
+  "concurrency": 4
+}

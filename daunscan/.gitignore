@@ -1,0 +1,10 @@
+data/
+__pycache__/
+*.pyc
+models/saved_model/
+docs/results/test_cache.npz
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/

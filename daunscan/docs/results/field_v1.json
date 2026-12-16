@@ -1,0 +1,12 @@
+{
+  "model": "daunscan_int8.tflite",
+  "tag": "v1",
+  "threshold": 0.469,
+  "n": 222,
+  "top1_accuracy": 0.3063,
+  "top3_accuracy": 0.509,
+  "crop_accuracy": 0.5856,
+  "coverage": 0.2072,
+  "accuracy_on_accepted": 0.587,
+  "mean_confidence": 0.3369
+}

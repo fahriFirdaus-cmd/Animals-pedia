@@ -1,0 +1,12 @@
+{
+  "model": "daunscan.keras",
+  "tag": "v2_keras",
+  "threshold": 0.443,
+  "n": 222,
+  "top1_accuracy": 0.5946,
+  "top3_accuracy": 0.8468,
+  "crop_accuracy": 0.7883,
+  "coverage": 0.7027,
+  "accuracy_on_accepted": 0.7244,
+  "mean_confidence": 0.603
+}

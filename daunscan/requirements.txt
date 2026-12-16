@@ -1,0 +1,18 @@
+# Training, kompresi & evaluasi
+tensorflow>=2.16
+tf2onnx>=1.16
+ai-edge-litert   # runtime TFLite (sama dengan di Android)
+onnx>=1.15
+onnxruntime>=1.17
+scikit-learn
+matplotlib
+pillow
+numpy
+psutil
+requests
+# Cloud API + Web Dashboard
+fastapi>=0.110
+uvicorn[standard]
+python-multipart
+sympy
+scikit-image

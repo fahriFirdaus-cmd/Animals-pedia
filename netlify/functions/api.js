@@ -314,7 +314,7 @@ exports.handler = async (event) => {
       groups: GROUPS,
       group_counts: GROUP_COUNTS,
       crops: GROUPS,
-      threshold: 0.22, // sama dengan ambang Browser AI di app.js
+      threshold: 0.5, // sama dengan BROWSER_THRESHOLD di app.js
     });
   }
 
@@ -401,7 +401,7 @@ exports.handler = async (event) => {
       habitat: body.habitat || "Lihat referensi iNaturalist / National Geographic",
       diet: body.diet || "Lihat referensi zoologi",
       fact: body.summary || ext?.summary || `Diverifikasi sebagai ${name}.`,
-      advice: body.advice || "Diverifikasi untuk pemindaian ini. Mode Netlify tidak menyimpan memori visual; jalankan server FastAPI agar verifikasi dipelajari permanen.",
+      advice: body.advice || "Diverifikasi pengguna. Di mode Netlify, ciri visual foto disimpan di memori verifikasi browser ini.",
       sources: "Verifikasi Pengguna + DeepSearch (Netlify Serverless)",
     };
     return jsonResp(200, {

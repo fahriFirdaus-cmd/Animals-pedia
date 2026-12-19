@@ -222,18 +222,110 @@ function matchClassNameToCatalog(className) {
   return null;
 }
 
+// --- Mode Browser AI (Netlify) ---
+// Ambang dinaikkan dari 0.22 ke 0.50: MobileNetV2 hanya mengenal 1000 kelas ImageNet, jadi spesies yang
+// tidak ada di daftarnya (mis. ikan bawal) dulu dipaksa menjadi kelas termirip (mis. "Ikan Mas Koki" 29%).
+// Tebakan lemah kini diarahkan ke panel "Belum Dikenali" -> DeepSearch -> Verifikasi.
+const BROWSER_THRESHOLD = 0.5;
+// Memori verifikasi di browser: embedding MobileNetV2 dari foto yang diverifikasi pengguna disimpan di
+// localStorage, lalu dicocokkan (cosine similarity) pada pemindaian berikutnya.
+const VERIFIED_KEY = "faunascan_verified_browser";
+const VERIFIED_MIN_COS = 0.8;
+const VERIFIED_MAX = 60;
+const browserScanEmb = new Map(); // scan_id -> embedding foto terakhir (untuk disimpan saat diverifikasi)
+const GENERIC_FILE_WORDS = new Set(["img", "image", "photo", "foto", "gambar", "pic", "dsc", "pxl", "screenshot",
+  "whatsapp", "wa", "download", "unduhan", "sample", "file", "untitled", "hewan", "animal", "jpeg", "jpg", "png", "webp"]);
+
+function loadVerifiedBrowser() {
+  try {
+    return JSON.parse(localStorage.getItem(VERIFIED_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveVerifiedBrowser(list) {
+  try {
+    localStorage.setItem(VERIFIED_KEY, JSON.stringify(list.slice(-VERIFIED_MAX)));
+    return true;
+  } catch {
+    return false; // kuota penuh / mode privat
+  }
+}
+
+async function browserEmbedding(model, imgEl) {
+  const t = model.infer(imgEl, true);
+  const v = Array.from(await t.data());
+  t.dispose();
+  const n = Math.hypot(...v) || 1;
+  return v.map((x) => Math.round((x / n) * 1e4) / 1e4);
+}
+
+function cosine(a, b) {
+  let s = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) s += a[i] * b[i];
+  return s;
+}
+
+function queryFromFilename(filename) {
+  const words = String(filename || "")
+    .replace(/\.[^.]+$/, "")
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter((w) => w.length >= 3 && !GENERIC_FILE_WORDS.has(w));
+  return words.slice(0, 4).join(" ");
+}
+
+function browserResultFromItem(it, extra) {
+  return {
+    verified_match: false,
+    class_id: it.id,
+    label: it.name,
+    name_en: it.name_en || it.name,
+    group: it.group,
+    crop: it.group,
+    class_latin: it.class_latin || it.group,
+    latin: it.latin,
+    iucn: it.iucn,
+    is_pest: Boolean(it.is_pest),
+    pest_type: it.pest_type || "-",
+    countries: it.countries || [],
+    is_dangerous: Boolean(it.is_dangerous),
+    is_venomous: Boolean(it.is_venomous),
+    danger_level: it.danger_level || "Aman / Umum",
+    danger_detail: it.danger_detail || "-",
+    habitat: it.habitat,
+    diet: it.diet,
+    fact: it.fact,
+    advice: it.advice,
+    links: it.links,
+    recognized: true,
+    threshold: BROWSER_THRESHOLD,
+    preprocess_ms: 5,
+    ...extra,
+  };
+}
+
 async function classifyInBrowser(imgEl, filename, t0) {
   const model = await getBrowserMobileNet();
   // Pastikan foto pratinjau sudah selesai dimuat sebelum diklasifikasi (mencegah race pada tombol foto uji).
   if (imgEl.decode) await imgEl.decode().catch(() => {});
   const preds = await model.classify(imgEl, 5);
   const scanId = `netlify_${Date.now()}`;
+  let emb = null;
+  try {
+    emb = await browserEmbedding(model, imgEl);
+    browserScanEmb.clear();
+    browserScanEmb.set(scanId, emb);
+  } catch { /* embedding opsional */ }
+
   const matched = [];
   for (const pr of preds) {
     const entry = matchClassNameToCatalog(pr.className);
     if (entry) matched.push({ entry, prob: pr.probability, raw: pr.className });
   }
   const inferMs = Math.round(performance.now() - t0);
+  const animalMass = matched.reduce((s, m) => s + m.prob, 0);
   const top = matched[0];
   const top3 = matched.slice(0, 3).map((m) => ({
     label: m.entry.name,
@@ -243,48 +335,52 @@ async function classifyInBrowser(imgEl, filename, t0) {
     confidence: m.prob,
   }));
 
-  if (top && top.prob >= 0.22) {
-    const it = top.entry;
-    return {
-      scan_id: scanId,
-      verified_match: false,
-      class_id: it.id,
-      label: it.name,
-      name_en: it.name_en || it.name,
-      group: it.group,
-      crop: it.group,
-      class_latin: it.class_latin || it.group,
-      latin: it.latin,
-      iucn: it.iucn,
-      is_pest: Boolean(it.is_pest),
-      pest_type: it.pest_type || "-",
-      countries: it.countries || [],
-      is_dangerous: Boolean(it.is_dangerous),
-      is_venomous: Boolean(it.is_venomous),
-      danger_level: it.danger_level || "Aman / Umum",
-      danger_detail: it.danger_detail || "-",
-      habitat: it.habitat,
-      diet: it.diet,
-      fact: it.fact,
-      advice: it.advice,
-      sources: `${it.sources || "National Geographic"} (Netlify Browser AI)`,
-      links: it.links,
-      recognized: true,
-      animal_mass: matched.reduce((s, m) => s + m.prob, 0),
-      threshold: 0.22,
-      confidence: top.prob,
-      top3,
-      preprocess_ms: 5,
-      inference_ms: inferMs,
-      total_ms: inferMs,
-    };
+  // 1) Memori verifikasi pengguna di browser ini (prioritas utama bila sangat mirip secara visual)
+  if (emb) {
+    let best = null;
+    for (const v of loadVerifiedBrowser()) {
+      const c = cosine(emb, v.emb || []);
+      if (!best || c > best.c) best = { c, v };
+    }
+    if (best && best.c >= VERIFIED_MIN_COS) {
+      const it = best.v.item;
+      return browserResultFromItem(it, {
+        scan_id: scanId,
+        verified_match: true,
+        sources: `${it.sources || "Verifikasi Pengguna"} (memori verifikasi browser)`,
+        animal_mass: 1.0,
+        confidence: best.c,
+        top3: [{ label: it.name, group: it.group, latin: it.latin, iucn: it.iucn, confidence: best.c }, ...top3.slice(0, 2)],
+        inference_ms: inferMs,
+        total_ms: inferMs,
+      });
+    }
   }
 
-  // Belum dikenali -> jalankan DeepSearch otomatis berdasarkan nama file / kandidat terdekat
-  const hint = (preds[0]?.className || "").split(",")[0].trim() || (filename || "").replace(/\.[^.]+$/, "");
-  let auto = { triggered: true, filename_query: hint, local_results: [], external_results: [] };
+  // 2) Kelas ImageNet dengan keyakinan cukup tinggi
+  if (top && top.prob >= BROWSER_THRESHOLD) {
+    const it = top.entry;
+    return browserResultFromItem(it, {
+      scan_id: scanId,
+      sources: `${it.sources || "National Geographic"} (Netlify Browser AI)`,
+      animal_mass: animalMass,
+      confidence: top.prob,
+      top3,
+      inference_ms: inferMs,
+      total_ms: inferMs,
+    });
+  }
+
+  // 3) Belum dikenali -> dugaan kelompok + DeepSearch otomatis dari nama file (bila bermakna)
+  const groupTotals = {};
+  for (const m of matched) groupTotals[m.entry.group] = (groupTotals[m.entry.group] || 0) + m.prob;
+  const [suspGroup, suspProb] = Object.entries(groupTotals).sort((a, b) => b[1] - a[1])[0] || ["-", 0];
+  const isAnimal = animalMass >= 0.3;
+
+  const hint = queryFromFilename(filename);
+  const auto = { triggered: true, filename_query: hint, local_results: [], external_results: [] };
   try {
-    if (hint.length >= 2) {
+    if (hint.length >= 3) {
       const ds = await (await fetch(`${API}/api/deepsearch?q=${encodeURIComponent(hint)}&limit=4`)).json();
       auto.local_results = ds.local || [];
       auto.external_results = ds.external || [];
@@ -295,19 +391,21 @@ async function classifyInBrowser(imgEl, filename, t0) {
     scan_id: scanId,
     verified_match: false,
     class_id: "unknown",
-    label: "Hewan Belum Dikenali",
-    name_en: "Unidentified Animal",
-    group: top?.entry?.group || "-",
+    label: isAnimal ? "Hewan Belum Dikenali" : "Bukan Hewan / Tidak Dikenali",
+    name_en: isAnimal ? "Unidentified Animal" : "Unknown / Non-Animal",
+    group: isAnimal ? suspGroup : "-",
+    suspected_group: isAnimal ? suspGroup : "-",
+    suspected_group_conf: animalMass > 0 ? suspProb / animalMass : 0,
     class_latin: "-",
     latin: "-",
     iucn: "-",
     is_pest: false,
     is_dangerous: false,
     is_venomous: false,
-    advice: "Klik Verifikasi pada hasil DeepSearch di bawah atau ketik nama hewan secara manual.",
+    advice: "Ketik nama hewan yang benar (mis. ikan bawal) lalu klik Verifikasi — browser ini akan mengingatnya untuk foto serupa berikutnya.",
     recognized: false,
-    animal_mass: matched.reduce((s, m) => s + m.prob, 0),
-    threshold: 0.22,
+    animal_mass: animalMass,
+    threshold: BROWSER_THRESHOLD,
     confidence: top ? top.prob : preds[0]?.probability || 0,
     top3,
     auto_search: auto,
@@ -342,6 +440,21 @@ async function submitVerify(payloadObj) {
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
     const verifiedRes = await res.json();
+    // Mode Netlify: simpan embedding foto + profil hewan ke memori verifikasi browser
+    const emb = browserScanEmb.get(body.scan_id);
+    if (emb) {
+      const keep = ["id", "name", "name_en", "latin", "group", "class_latin", "iucn", "is_pest", "pest_type", "countries",
+        "is_dangerous", "is_venomous", "danger_level", "danger_detail", "habitat", "diet", "fact", "advice", "sources", "links"];
+      const item = Object.fromEntries(keep.map((k) => [k, verifiedRes[k]]));
+      item.label = item.name = verifiedRes.label || verifiedRes.name;
+      const list = loadVerifiedBrowser();
+      list.push({ emb, item, ts: Date.now() });
+      if (saveVerifiedBrowser(list)) {
+        verifiedRes.advice = `Tersimpan di memori verifikasi browser ini (${Math.min(list.length, VERIFIED_MAX)} foto). Foto ${item.name} yang mirip akan langsung dikenali.`;
+        verifiedRes.verified_count = Math.min(list.length, VERIFIED_MAX);
+      }
+      browserScanEmb.delete(body.scan_id);
+    }
     recordLocalStat(verifiedRes, "verifikasi");
     renderResult(verifiedRes, performance.now() - t0);
     loadInfo();
@@ -367,7 +480,8 @@ async function loadInfo() {
   try {
     const h = await (await fetch(`${API}/api/health`)).json();
     SERVER_MODE = h.mode || "unknown";
-    const ver = h.verified_count ? ` · ${h.verified_count} terverifikasi` : "";
+    const verCount = h.verified_count || (SERVER_MODE === "netlify_serverless" ? loadVerifiedBrowser().length : 0);
+    const ver = verCount ? ` · ${verCount} terverifikasi` : "";
     const tag = SERVER_MODE === "netlify_serverless" ? "Netlify AI" : "BioCLIP-2";
     $("model-info").textContent = `${tag} · ${h.encyclopedia_total || h.classes} satwa (${h.venomous_count || 0} berbisa · ${h.pest_count || 0} hama${ver})`;
     if ($("spot-danger-count") && h.dangerous_count) {

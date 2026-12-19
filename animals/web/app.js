@@ -205,35 +205,27 @@ async function getBrowserMobileNet() {
   return tfMobileNetPromise;
 }
 
+// Hanya pencocokan persis (nama dinormalisasi). Pencocokan substring sebelumnya membuat benda
+// non-hewan ikut dikenali sebagai satwa, mis. "beer bottle" -> Lebah ("bee"), "hammer" -> Hiu Martil.
+const normName = (s) => String(s || "").toLowerCase().replace(/[\s_-]+/g, "");
+
 function matchClassNameToCatalog(className) {
-  const parts = String(className || "").toLowerCase().split(",").map((p) => p.trim()).filter(Boolean);
+  const parts = String(className || "").split(",").map(normName).filter(Boolean);
+  // Kelas ImageNet hanya dipetakan ke 398 entri bawaan model (yang memiliki "index"), bukan entri tambahan.
+  const modelLabels = allLabels.filter((l) => Number.isInteger(l.index));
   for (const p of parts) {
-    const exact = allLabels.find(
-      (l) =>
-        (l.name_en || "").toLowerCase() === p ||
-        (l.latin || "").toLowerCase() === p ||
-        (l.name || "").toLowerCase() === p
+    const exact = modelLabels.find(
+      (l) => normName(l.name_en) === p || normName(l.latin) === p || normName(l.name) === p
     );
     if (exact) return exact;
-  }
-  for (const p of parts) {
-    const partial = allLabels.find(
-      (l) =>
-        (l.name_en || "").toLowerCase().includes(p) ||
-        p.includes((l.name_en || "").toLowerCase()) ||
-        (l.latin || "").toLowerCase().includes(p)
-    );
-    if (partial && (lLengthOk(partial.name_en, p))) return partial;
   }
   return null;
 }
 
-function lLengthOk(a, b) {
-  return (a || "").length >= 3 && (b || "").length >= 3;
-}
-
 async function classifyInBrowser(imgEl, filename, t0) {
   const model = await getBrowserMobileNet();
+  // Pastikan foto pratinjau sudah selesai dimuat sebelum diklasifikasi (mencegah race pada tombol foto uji).
+  if (imgEl.decode) await imgEl.decode().catch(() => {});
   const preds = await model.classify(imgEl, 5);
   const scanId = `netlify_${Date.now()}`;
   const matched = [];

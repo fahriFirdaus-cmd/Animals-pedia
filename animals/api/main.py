@@ -534,10 +534,15 @@ def verify_scan(req: VerifyRequest):
     diet = req.diet.strip()
     advice = req.advice.strip()
 
-    local_match = search_local_catalog(ENCYCLOPEDIA, query=latin or name, limit=1)
+    # Hanya pakai entri lokal bila kueri cocok dengan NAMA/LATIN-nya, bukan sekadar muncul di teks
+    # habitat/fakta (mis. "kucing" bisa muncul di fakta hewan lain dan menimpa data yang salah).
+    q_norm = (latin or name).lower()
+    local_match = [
+        l for l in search_local_catalog(ENCYCLOPEDIA, query=latin or name, limit=10)
+        if q_norm in l["name"].lower() or q_norm in l.get("name_en", "").lower() or q_norm in l["latin"].lower()
+    ]
     if local_match:
         lm = local_match[0]
-        name = lm["name"] if not req.name.strip() else name
         latin = latin or lm["latin"]
         group = group or lm["group"]
         iucn = lm.get("iucn", iucn)

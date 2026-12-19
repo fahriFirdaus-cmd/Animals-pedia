@@ -192,6 +192,8 @@ def calibrate_threshold(allprobs, y, keep=0.95):
 def main():
     from sklearn.metrics import (accuracy_score, classification_report, confusion_matrix,
                                  precision_recall_fscore_support)
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
     if not CACHE.exists():
         build_cache()
     y = np.load(CACHE)["y"]

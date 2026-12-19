@@ -43,7 +43,7 @@ Proyek sudah dilengkapi [netlify.toml](../netlify.toml) dan Netlify Serverless F
 
 Endpoint:
 - `POST /api/predict` (multipart `file`) — identifikasi spesies + profil taksonomi, IUCN, habitat, diet, fakta NatGeo/jurnal, serta `auto_search` otomatis bila belum dikenali
-- `GET /api/deepsearch?q=wereng` — DeepSearch paralel lintas Basis Lokal (467 entri termasuk 43 hewan hama/invasif lintas negara), iNaturalist Animalia, Wikipedia ID/EN & GBIF
+- `GET /api/deepsearch?q=wereng` — DeepSearch paralel lintas Basis Lokal (484 entri termasuk 43 hewan hama/invasif lintas negara), iNaturalist Animalia, Wikipedia ID/EN & GBIF
 - `GET /api/labels?group=Invertebrata&pest_only=true&country=Indonesia` — jelajah/filter ensiklopedia satwa & hama global
 - `GET /api/stats` — statistik pemindaian sesi
 - `GET /api/health` — status model, jumlah kelas, jumlah hama global, dan rujukan ilmiah
@@ -60,7 +60,7 @@ python evaluate.py
 ```
 
 ### C. Aplikasi Android
-1. `models/faunascan_imagenet.tflite`, `labels.json`, dan `meta.json` sudah disalin ke `android/app/src/main/assets/`.
+1. `labels.json` dan `meta.json` sudah ada di `android/app/src/main/assets/`. File model `faunascan_imagenet.tflite` **tidak ikut di Git** (di-*ignore*), jadi jalankan dulu `python scripts/download_models.py` — skrip ini otomatis menyalinnya ke folder assets.
 2. Buka folder `android/` di **Android Studio**, tunggu Gradle sync, lalu *Run*.
 3. Fitur **"Kirim ke API"**: jalankan Cloud API di laptop lalu isi URL `http://<IP-laptop>:8000` (emulator: `http://10.0.2.2:8000`).
 

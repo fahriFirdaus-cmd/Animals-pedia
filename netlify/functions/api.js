@@ -314,7 +314,7 @@ exports.handler = async (event) => {
       groups: GROUPS,
       group_counts: GROUP_COUNTS,
       crops: GROUPS,
-      threshold: 0.25,
+      threshold: 0.22, // sama dengan ambang Browser AI di app.js
     });
   }
 
@@ -365,10 +365,19 @@ exports.handler = async (event) => {
   }
 
   if (path.endsWith("/verify") && event.httpMethod === "POST") {
-    const body = JSON.parse(event.body || "{}");
+    let body;
+    try {
+      body = JSON.parse(event.body || "{}");
+    } catch {
+      return jsonResp(400, { detail: "Body JSON tidak valid" });
+    }
     const name = (body.name || "").trim();
     if (name.length < 2) return jsonResp(400, { detail: "Nama hewan minimal 2 karakter" });
-    const localMatch = filterLocal({ query: body.latin || name, limit: 1 })[0];
+    // Hanya terima kecocokan pada nama/latin, bukan sekadar kata di teks fakta/habitat hewan lain.
+    const qNorm = (body.latin || name).toLowerCase();
+    const localMatch = filterLocal({ query: body.latin || name, limit: 10 }).find(
+      (l) => l.name.toLowerCase().includes(qNorm) || (l.name_en || "").toLowerCase().includes(qNorm) || l.latin.toLowerCase().includes(qNorm)
+    );
     let ext = null;
     if (!localMatch) {
       const extHits = await deepsearchExternal(body.latin || name, 1);
@@ -392,7 +401,7 @@ exports.handler = async (event) => {
       habitat: body.habitat || "Lihat referensi iNaturalist / National Geographic",
       diet: body.diet || "Lihat referensi zoologi",
       fact: body.summary || ext?.summary || `Diverifikasi sebagai ${name}.`,
-      advice: body.advice || "Tersimpan di memori verifikasi browser Anda untuk sesi berikutnya.",
+      advice: body.advice || "Diverifikasi untuk pemindaian ini. Mode Netlify tidak menyimpan memori visual; jalankan server FastAPI agar verifikasi dipelajari permanen.",
       sources: "Verifikasi Pengguna + DeepSearch (Netlify Serverless)",
     };
     return jsonResp(200, {

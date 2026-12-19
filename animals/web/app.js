@@ -1,13 +1,16 @@
-// FaunaScan Web Dashboard – Wild Animals UI + BioCLIP-2 + DeepSearch + Verifikasi Visual + Foto Satwa
-const API = "";
+// FaunaScan Web Dashboard – Mendukung Local BioCLIP-2 (FastAPI) & Netlify Serverless + Browser AI
 const $ = (id) => document.getElementById(id);
+let API = (localStorage.getItem("faunascan_remote_api") || "").replace(/\/$/, "");
+let SERVER_MODE = "unknown";
 let selected = null;
 let allLabels = [];
 let activeGroup = "Semua";
 let pestOnly = false;
 let kbTimer = null;
 let currentScanId = null;
+let tfMobileNetPromise = null;
 const photoCache = {};
+const localHistory = JSON.parse(localStorage.getItem("faunascan_history") || "[]");
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -53,26 +56,6 @@ function renderLinks(links) {
     .join("")}</div>`;
 }
 
-function verifyButtonHtml(item) {
-  if (!currentScanId) return "";
-  const payload = encodeURIComponent(
-    JSON.stringify({
-      name: item.name,
-      latin: item.latin || "",
-      group: item.group || "",
-      iucn: item.iucn || "Terverifikasi Pengguna",
-      summary: item.summary || item.fact || "",
-      is_pest: Boolean(item.is_pest),
-      pest_type: item.pest_type || "-",
-      countries: item.countries || [],
-      habitat: item.habitat || "",
-      diet: item.diet || "",
-      advice: item.advice || "",
-    })
-  );
-  return `<button type="button" class="verify-btn" data-verify="${payload}">✅ Verifikasi Hewan Ini</button>`;
-}
-
 function dangerBadgeHtml(item, extraClass = "") {
   if (!item.is_dangerous) return "";
   if (item.is_venomous) {
@@ -87,6 +70,30 @@ function dangerBadgeHtml(item, extraClass = "") {
   return `<span class="danger-badge ${extraClass}">${label}</span>`;
 }
 
+function verifyButtonHtml(item) {
+  if (!currentScanId) return "";
+  const payload = encodeURIComponent(
+    JSON.stringify({
+      name: item.name,
+      latin: item.latin || "",
+      group: item.group || "",
+      iucn: item.iucn || "Terverifikasi Pengguna",
+      summary: item.summary || item.fact || "",
+      is_pest: Boolean(item.is_pest),
+      pest_type: item.pest_type || "-",
+      countries: item.countries || [],
+      is_dangerous: Boolean(item.is_dangerous),
+      is_venomous: Boolean(item.is_venomous),
+      danger_level: item.danger_level || "Aman / Umum",
+      danger_detail: item.danger_detail || "-",
+      habitat: item.habitat || "",
+      diet: item.diet || "",
+      advice: item.advice || "",
+    })
+  );
+  return `<button type="button" class="verify-btn" data-verify="${payload}">✅ Verifikasi Hewan Ini</button>`;
+}
+
 function renderLocalCard(l, withVerify = false) {
   const fallback = GROUP_FALLBACK_PHOTOS[l.group] || "/static/assets/photos/hero_rhino.jpg";
   const initialSrc = photoCache[l.latin] || fallback;
@@ -94,7 +101,7 @@ function renderLocalCard(l, withVerify = false) {
     ? dangerBadgeHtml(l, "kb-photo-status")
     : l.is_pest
     ? `<span class="pest-badge kb-photo-status">⚠️ HAMA</span>`
-    : `<span class="iucn ${iucnClass(l.iucn)} kb-photo-status">${esc(l.iucn.split(" (")[0])}</span>`;
+    : `<span class="iucn ${iucnClass(l.iucn)} kb-photo-status">${esc((l.iucn || "-").split(" (")[0])}</span>`;
   const pestInfo = l.is_pest
     ? `<p class="kb-meta pest-line"><b>Hama:</b> ${esc(l.pest_type)}<br/><b>Negara:</b> ${esc((l.countries || []).join(", "))}</p>`
     : l.countries && l.countries.length
@@ -174,6 +181,163 @@ function renderExternalCard(item, withVerify = false) {
     </article>`;
 }
 
+// --- Browser TensorFlow.js MobileNetV2 fallback untuk hosting Netlify Serverless ---
+function loadExternalScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error(`Gagal memuat ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+async function getBrowserMobileNet() {
+  if (!tfMobileNetPromise) {
+    tfMobileNetPromise = (async () => {
+      await loadExternalScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js");
+      await loadExternalScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
+      return await window.mobilenet.load({ version: 2, alpha: 1.0 });
+    })();
+  }
+  return tfMobileNetPromise;
+}
+
+function matchClassNameToCatalog(className) {
+  const parts = String(className || "").toLowerCase().split(",").map((p) => p.trim()).filter(Boolean);
+  for (const p of parts) {
+    const exact = allLabels.find(
+      (l) =>
+        (l.name_en || "").toLowerCase() === p ||
+        (l.latin || "").toLowerCase() === p ||
+        (l.name || "").toLowerCase() === p
+    );
+    if (exact) return exact;
+  }
+  for (const p of parts) {
+    const partial = allLabels.find(
+      (l) =>
+        (l.name_en || "").toLowerCase().includes(p) ||
+        p.includes((l.name_en || "").toLowerCase()) ||
+        (l.latin || "").toLowerCase().includes(p)
+    );
+    if (partial && (lLengthOk(partial.name_en, p))) return partial;
+  }
+  return null;
+}
+
+function lLengthOk(a, b) {
+  return (a || "").length >= 3 && (b || "").length >= 3;
+}
+
+async function classifyInBrowser(imgEl, filename, t0) {
+  const model = await getBrowserMobileNet();
+  const preds = await model.classify(imgEl, 5);
+  const scanId = `netlify_${Date.now()}`;
+  const matched = [];
+  for (const pr of preds) {
+    const entry = matchClassNameToCatalog(pr.className);
+    if (entry) matched.push({ entry, prob: pr.probability, raw: pr.className });
+  }
+  const inferMs = Math.round(performance.now() - t0);
+  const top = matched[0];
+  const top3 = matched.slice(0, 3).map((m) => ({
+    label: m.entry.name,
+    group: m.entry.group,
+    latin: m.entry.latin,
+    iucn: m.entry.iucn,
+    confidence: m.prob,
+  }));
+
+  if (top && top.prob >= 0.22) {
+    const it = top.entry;
+    return {
+      scan_id: scanId,
+      verified_match: false,
+      class_id: it.id,
+      label: it.name,
+      name_en: it.name_en || it.name,
+      group: it.group,
+      crop: it.group,
+      class_latin: it.class_latin || it.group,
+      latin: it.latin,
+      iucn: it.iucn,
+      is_pest: Boolean(it.is_pest),
+      pest_type: it.pest_type || "-",
+      countries: it.countries || [],
+      is_dangerous: Boolean(it.is_dangerous),
+      is_venomous: Boolean(it.is_venomous),
+      danger_level: it.danger_level || "Aman / Umum",
+      danger_detail: it.danger_detail || "-",
+      habitat: it.habitat,
+      diet: it.diet,
+      fact: it.fact,
+      advice: it.advice,
+      sources: `${it.sources || "National Geographic"} (Netlify Browser AI)`,
+      links: it.links,
+      recognized: true,
+      animal_mass: matched.reduce((s, m) => s + m.prob, 0),
+      threshold: 0.22,
+      confidence: top.prob,
+      top3,
+      preprocess_ms: 5,
+      inference_ms: inferMs,
+      total_ms: inferMs,
+    };
+  }
+
+  // Belum dikenali -> jalankan DeepSearch otomatis berdasarkan nama file / kandidat terdekat
+  const hint = (preds[0]?.className || "").split(",")[0].trim() || (filename || "").replace(/\.[^.]+$/, "");
+  let auto = { triggered: true, filename_query: hint, local_results: [], external_results: [] };
+  try {
+    if (hint.length >= 2) {
+      const ds = await (await fetch(`${API}/api/deepsearch?q=${encodeURIComponent(hint)}&limit=4`)).json();
+      auto.local_results = ds.local || [];
+      auto.external_results = ds.external || [];
+    }
+  } catch { /* abaikan */ }
+
+  return {
+    scan_id: scanId,
+    verified_match: false,
+    class_id: "unknown",
+    label: "Hewan Belum Dikenali",
+    name_en: "Unidentified Animal",
+    group: top?.entry?.group || "-",
+    class_latin: "-",
+    latin: "-",
+    iucn: "-",
+    is_pest: false,
+    is_dangerous: false,
+    is_venomous: false,
+    advice: "Klik Verifikasi pada hasil DeepSearch di bawah atau ketik nama hewan secara manual.",
+    recognized: false,
+    animal_mass: matched.reduce((s, m) => s + m.prob, 0),
+    threshold: 0.22,
+    confidence: top ? top.prob : preds[0]?.probability || 0,
+    top3,
+    auto_search: auto,
+    preprocess_ms: 5,
+    inference_ms: inferMs,
+    total_ms: inferMs,
+  };
+}
+
+function recordLocalStat(res, fname) {
+  localHistory.unshift({
+    time: new Date().toISOString().replace("T", " ").slice(0, 19),
+    file: fname || "foto.jpg",
+    label: res.label,
+    group: res.group,
+    confidence: res.confidence,
+    total_ms: res.total_ms || 0,
+  });
+  if (localHistory.length > 50) localHistory.length = 50;
+  localStorage.setItem("faunascan_history", JSON.stringify(localHistory));
+}
+
 async function submitVerify(payloadObj) {
   if (!currentScanId) return;
   const body = { scan_id: currentScanId, ...payloadObj };
@@ -186,6 +350,7 @@ async function submitVerify(payloadObj) {
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
     const verifiedRes = await res.json();
+    recordLocalStat(verifiedRes, "verifikasi");
     renderResult(verifiedRes, performance.now() - t0);
     loadInfo();
     loadStats();
@@ -209,8 +374,10 @@ function bindVerifyButtons(container) {
 async function loadInfo() {
   try {
     const h = await (await fetch(`${API}/api/health`)).json();
+    SERVER_MODE = h.mode || "unknown";
     const ver = h.verified_count ? ` · ${h.verified_count} terverifikasi` : "";
-    $("model-info").textContent = `BioCLIP-2 · ${h.encyclopedia_total || h.classes} satwa (${h.venomous_count || 0} berbisa · ${h.pest_count || 0} hama${ver})`;
+    const tag = SERVER_MODE === "netlify_serverless" ? "Netlify AI" : "BioCLIP-2";
+    $("model-info").textContent = `${tag} · ${h.encyclopedia_total || h.classes} satwa (${h.venomous_count || 0} berbisa · ${h.pest_count || 0} hama${ver})`;
     if ($("spot-danger-count") && h.dangerous_count) {
       $("spot-danger-count").textContent = `${h.venomous_count || 0} berbisa · ${h.dangerous_count} berbahaya`;
     }
@@ -220,7 +387,8 @@ async function loadInfo() {
       .join("");
     buildTabs(["Semua", ...(h.groups || [])]);
   } catch {
-    $("model-info").textContent = "API tidak terhubung";
+    SERVER_MODE = "static_only";
+    $("model-info").textContent = "Mode Statis · Browser AI";
   }
 }
 
@@ -244,7 +412,15 @@ function buildTabs(groups) {
 
 async function loadLabels() {
   try {
-    allLabels = await (await fetch(`${API}/api/labels?include_extended=true`)).json();
+    const r = await fetch(`${API}/api/labels?include_extended=true`);
+    if (r.ok) {
+      allLabels = await r.json();
+      renderKB();
+      return;
+    }
+  } catch { /* fallback statis di bawah */ }
+  try {
+    allLabels = await (await fetch("/static/data/encyclopedia.json")).json();
     renderKB();
   } catch {
     $("kb-grid").innerHTML = `<p class="muted">Gagal memuat katalog satwa.</p>`;
@@ -370,7 +546,6 @@ $("kb-pest-btn").addEventListener("click", () => {
 });
 $("kb-live-btn").addEventListener("click", () => runDeepSearch($("kb-search").value, $("kb-live"), false));
 
-// Tautan cepat dari kartu Spotlight, Banner, & Sorotan Jurnal
 document.querySelectorAll(".quick-danger").forEach((el) => {
   el.addEventListener("click", () => {
     activeGroup = "Semua";
@@ -452,9 +627,21 @@ async function analyzeSelected() {
   fd.append("file", selected);
   const t0 = performance.now();
   try {
-    const res = await fetch(`${API}/api/predict`, { method: "POST", body: fd });
-    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
-    const r = await res.json();
+    let r = null;
+    if (SERVER_MODE !== "static_only") {
+      try {
+        const res = await fetch(`${API}/api/predict`, { method: "POST", body: fd });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.mode !== "browser_tfjs") r = data;
+        }
+      } catch { /* fallback browser */ }
+    }
+    if (!r) {
+      $("btn").textContent = "Memuat model Browser AI…";
+      r = await classifyInBrowser($("preview"), selected.name, t0);
+      recordLocalStat(r, selected.name);
+    }
     currentScanId = r.scan_id || null;
     renderResult(r, performance.now() - t0);
     loadStats();
@@ -468,7 +655,6 @@ async function analyzeSelected() {
 
 $("btn").addEventListener("click", analyzeSelected);
 
-// Uji cepat dengan foto satwa asli
 document.querySelectorAll(".sample-btn").forEach((btn) => {
   btn.addEventListener("click", async () => {
     const src = btn.dataset.src;
@@ -542,7 +728,7 @@ function renderResult(r, roundTrip) {
   const lowConf = !r.recognized
     ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>).${groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
     : r.verified_match
-    ? `<p class="verified-note">✅ Teridentifikasi melalui <b>Verifikasi Pengguna &amp; Memori Visual BioCLIP-2</b>.</p>`
+    ? `<p class="verified-note">✅ Teridentifikasi melalui <b>Verifikasi Pengguna &amp; Memori Visual</b>.</p>`
     : r.confidence < 0.55
     ? `<p class="muted">⚠️ Keyakinan moderat – bila kurang tepat, buka opsi DeepSearch &amp; Verifikasi di bawah.</p>`
     : "";
@@ -648,7 +834,13 @@ function renderResult(r, roundTrip) {
 
 async function loadStats() {
   try {
-    const s = await (await fetch(`${API}/api/stats`)).json();
+    let s = await (await fetch(`${API}/api/stats`)).json();
+    if (!s.total && localHistory.length) {
+      const counts = {};
+      for (const h of localHistory) counts[h.label] = (counts[h.label] || 0) + 1;
+      const avg = localHistory.reduce((acc, h) => acc + (h.total_ms || 0), 0) / localHistory.length;
+      s = { total: localHistory.length, per_class: counts, avg_latency_ms: Math.round(avg), recent: localHistory };
+    }
     $("k-total").textContent = s.total;
     $("k-lat").textContent = s.total ? s.avg_latency_ms : "–";
     const entries = Object.entries(s.per_class).sort((a, b) => b[1] - a[1]);
@@ -670,9 +862,7 @@ async function loadStats() {
           )
           .join("")
       : `<tr><td colspan="6" class="muted">Kosong</td></tr>`;
-  } catch {
-    /* abaikan */
-  }
+  } catch { /* abaikan */ }
 }
 
 loadInfo();

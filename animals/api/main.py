@@ -1,7 +1,7 @@
 """FaunaScan Cloud API – FastAPI + BioCLIP-2 (TreeOfLife-200M) + MobileNetV2 + DeepSearch + Verifikasi Visual.
 
 Menjalankan:
-  python -m uvicorn api.main:app --app-dir daunscan --host 0.0.0.0 --port 8000
+  python -m uvicorn api.main:app --app-dir animals --host 0.0.0.0 --port 8000
 """
 import io
 import json

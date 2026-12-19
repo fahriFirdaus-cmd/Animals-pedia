@@ -2,6 +2,11 @@ data/
 __pycache__/
 *.pyc
 models/saved_model/
+models/verified_fauna.json
+models/verified_fauna.npz
+models/*.onnx
+models/*.tflite
+android/app/src/main/assets/*.tflite
 docs/results/test_cache.npz
 android/.gradle/
 android/build/

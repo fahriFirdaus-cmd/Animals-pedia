@@ -26,12 +26,20 @@ models/        model ONNX/TFLite + labels.json + meta.json
 
 ## Cara menjalankan
 
-### A. Langsung jalankan Web Dashboard & Cloud API (tanpa TensorFlow)
+### A. Langsung jalankan Web Dashboard & Cloud API (lokal)
 ```bash
+python scripts/download_models.py   # unduh BioCLIP-2 & MobileNetV2 ONNX/TFLite
 python -m pip install fastapi "uvicorn[standard]" python-multipart onnxruntime pillow numpy
 python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 Buka **http://localhost:8000**. Dokumentasi API interaktif: **http://localhost:8000/docs**.
+
+### A2. Deploy ke Netlify
+Proyek sudah dilengkapi [netlify.toml](../netlify.toml) dan Netlify Serverless Function di `netlify/functions/api.js`:
+- **Publish directory:** `animals/web`
+- **Functions directory:** `netlify/functions`
+- Mode otomatis di Netlify menjalankan **DeepSearch 4 sumber**, **Ensiklopedia 484 spesies (termasuk 31 berbisa & 43 hama global)**, **Verifikasi Satwa**, dan **Browser AI (TensorFlow.js MobileNetV2)** tanpa perlu server Python terpisah.
+- *(Opsional)* Untuk memakai **BioCLIP-2** penuh di Netlify, isi Environment Variable `FAUNASCAN_BACKEND_URL` di Netlify dengan URL server FastAPI Anda.
 
 Endpoint:
 - `POST /api/predict` (multipart `file`) — identifikasi spesies + profil taksonomi, IUCN, habitat, diet, fakta NatGeo/jurnal, serta `auto_search` otomatis bila belum dikenali

@@ -46,6 +46,37 @@ ANIMAL_HINTS = (
     "rodent", "rat", "toad", "frog", "snake", "spider", "crustacean", "chordata", "arthropoda",
 )
 
+# Kata umum di depan nama hewan: iNaturalist/GBIF tidak menemukan "ikan bawal", tetapi "bawal" ditemukan.
+GENERIC_PREFIX = re.compile(r"^(ikan|burung|ular|hewan|binatang|satwa|fauna|serangga|the|a|an)\s+", re.I)
+# Halaman Wikipedia hanya dianggap satwa bila memuat istilah taksonomi (menyaring "KRI Bawal" / "Ikan bakar").
+TAXON_WORDS = re.compile(r"\b(spesies|species|subspesies|subspecies|genus|famili|family|subfamili|subfamily|ordo|order|takson|taxon|binomial|[a-z]+idae)\b", re.I)
+NON_ANIMAL_WORDS = re.compile(r"\b(hidangan|masakan|makanan|kuliner|dish|cuisine|food|kapal|ship|film|album|lagu|song|desa|village|kecamatan|perusahaan|company|klub|club)\b", re.I)
+
+
+def _query_variants(q: str) -> list[str]:
+    out = [q]
+    stripped = GENERIC_PREFIX.sub("", q).strip()
+    if len(stripped) >= 3 and stripped.lower() != q.lower():
+        out.append(stripped)
+    return out
+
+
+def _validate_latin(text: str) -> dict | None:
+    """Cocokkan kandidat nama ilmiah dari teks ke GBIF agar tidak menghasilkan 'latin' palsu."""
+    found = re.findall(r"\b[A-Z][a-z]{2,}(?:\s[a-z]{3,})?\b", text or "")
+    cands = list(dict.fromkeys([c for c in found if " " in c] + [c for c in found if " " not in c and re.search(r"(idae|inae)$", c)]))[:4]
+    if not cands:
+        return None
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(lambda c: _fetch_json(
+            f"https://api.gbif.org/v1/species/match?name={urllib.parse.quote(c)}&kingdom=Animalia&strict=true", timeout=2.0), cands))
+    for m in results:
+        if m and m.get("matchType") == "EXACT" and m.get("kingdom") == "Animalia" and m.get("canonicalName") \
+                and m.get("rank") in ("SPECIES", "GENUS", "FAMILY", "SUBSPECIES"):
+            return {"latin": m["canonicalName"], "cls": m.get("class") or "", "gbif_key": m.get("usageKey")}
+    return None
+
+
 _SEARCH_CACHE: dict[str, tuple[float, list[dict]]] = {}
 _PHOTO_CACHE: dict[str, str] = {}
 _CACHE_TTL_S = 1800.0
@@ -191,12 +222,15 @@ def search_local_catalog(
 
 
 def _query_inat(q: str, limit: int = 5) -> list[dict]:
-    url = f"https://api.inaturalist.org/v1/taxa?q={urllib.parse.quote(q)}&taxon_id=1&locale=id&per_page={limit}"
-    data = _fetch_json(url, timeout=4.5)
-    if not data:
-        return []
+    taxa, seen_ids = [], set()
+    for variant in _query_variants(q):
+        url = f"https://api.inaturalist.org/v1/taxa?q={urllib.parse.quote(variant)}&taxon_id=1&locale=id&per_page={limit}"
+        for t in (_fetch_json(url, timeout=4.0) or {}).get("results", []):
+            if t.get("id") not in seen_ids:
+                seen_ids.add(t.get("id"))
+                taxa.append(t)
     out = []
-    for t in data.get("results", []):
+    for t in taxa[:limit]:
         sci = t.get("name") or ""
         if not sci:
             continue
@@ -241,11 +275,12 @@ def _query_wikipedia(q: str, lang: str = "id", limit: int = 3) -> list[dict]:
         extract = summary_data.get("extract") or ""
         desc = summary_data.get("description") or ""
         combined = f"{title} {desc} {extract}".lower()
-        if not any(k in combined for k in ANIMAL_HINTS):
+        if not TAXON_WORDS.search(f"{desc} {extract}") or NON_ANIMAL_WORDS.search(f"{desc} {extract[:160]}"):
             continue
-        # Ekstrak perkiraan nama ilmiah binomial dari paragraf pembuka bila ada
-        m = re.search(r"\b([A-Z][a-z]{2,}\s+[a-z]{3,})\b", extract)
-        sci_guess = m.group(1) if m else title
+        valid = _validate_latin(f"{title} {extract}")
+        if not valid:
+            continue  # tidak terkonfirmasi sebagai takson hewan di GBIF
+        sci_guess = valid["latin"]
         thumb = (summary_data.get("thumbnail") or {}).get("source") or ""
         page_url = ((summary_data.get("content_urls") or {}).get("desktop") or {}).get("page") or ""
         out.append({
@@ -254,27 +289,27 @@ def _query_wikipedia(q: str, lang: str = "id", limit: int = 3) -> list[dict]:
             "name": title,
             "latin": sci_guess,
             "rank": "species",
-            "group": _map_group(None, combined),
+            "group": _map_group(valid["cls"] or None, combined),
             "iucn": "Lihat IUCN Red List",
             "observations_count": 0,
             "photo_url": thumb,
             "summary": extract[:420].rstrip(),
             "wiki_url": page_url,
-            "gbif_key": None,
+            "gbif_key": valid["gbif_key"],
         })
     return out
 
 
 def _query_gbif(q: str, limit: int = 4) -> list[dict]:
-    url = f"https://api.gbif.org/v1/species/search?q={urllib.parse.quote(q)}&highertaxon_key=1&limit={limit}"
-    data = _fetch_json(url, timeout=4.0)
-    if not data:
-        return []
+    rows = []
+    for variant in _query_variants(q):
+        url = f"https://api.gbif.org/v1/species/search?q={urllib.parse.quote(variant)}&highertaxon_key=1&limit={limit}"
+        rows += (_fetch_json(url, timeout=4.0) or {}).get("results", [])
     out = []
     seen = set()
-    for r in data.get("results", []):
+    for r in rows:
         sci = r.get("canonicalName") or r.get("scientificName") or ""
-        if not sci or sci.lower() in seen:
+        if not sci or sci.lower() in seen or r.get("kingdom") != "Animalia":
             continue
         seen.add(sci.lower())
         cls = r.get("class") or r.get("phylum") or "Animalia"
@@ -301,7 +336,7 @@ def _query_gbif(q: str, limit: int = 4) -> list[dict]:
             "wiki_url": "",
             "gbif_key": r.get("key"),
         })
-    return out
+    return out[:limit]
 
 
 def deepsearch_external_animals(query: str, limit: int = 8) -> list[dict]:

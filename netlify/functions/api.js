@@ -131,7 +131,7 @@ function filterLocal({ query = "", group = "", pestOnly = false, danger = "", co
   return scored.slice(0, limit).map((x) => x[1]);
 }
 
-async function fetchJson(url, timeoutMs = 4500) {
+async function fetchJson(url, timeoutMs = 4000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -148,12 +148,42 @@ async function fetchJson(url, timeoutMs = 4500) {
   }
 }
 
+// Kata umum di depan nama hewan. iNaturalist & GBIF mencari berdasarkan nama takson, jadi
+// "ikan bawal" tidak ditemukan, sedangkan "bawal" menemukan Bawal Air Tawar (Piaractus brachypomus).
+const GENERIC_PREFIX = /^(ikan|burung|ular|hewan|binatang|satwa|fauna|serangga|the|a|an)\s+/i;
+// Halaman Wikipedia hanya dianggap satwa bila memuat istilah taksonomi (menyaring "KRI Bawal" / "Ikan bakar").
+const TAXON_WORDS = /\b(spesies|species|subspesies|subspecies|genus|famili|family|subfamili|subfamily|ordo|order|takson|taxon|binomial|[a-z]+idae)\b/i;
+const NON_ANIMAL_WORDS = /\b(hidangan|masakan|makanan|kuliner|dish|cuisine|food|kapal|ship|film|album|lagu|song|desa|village|kecamatan|perusahaan|company|klub|club)\b/i;
+
+function queryVariants(q) {
+  const out = [q];
+  const stripped = q.replace(GENERIC_PREFIX, "").trim();
+  if (stripped.length >= 3 && stripped.toLowerCase() !== q.toLowerCase()) out.push(stripped);
+  return out;
+}
+
+async function wikiSummaryFromUrl(url, timeoutMs = 2500) {
+  const m = String(url || "").match(/https?:\/\/(\w+)\.wikipedia\.org\/wiki\/([^#?]+)/);
+  if (!m) return "";
+  const sum = await fetchJson(`https://${m[1]}.wikipedia.org/api/rest_v1/page/summary/${m[2]}`, timeoutMs);
+  return (sum?.extract || "").slice(0, 420).trim();
+}
+
 async function queryInat(q, limit = 5) {
-  const data = await fetchJson(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(q)}&taxon_id=1&locale=id&per_page=${limit}`);
-  if (!data || !data.results) return [];
-  return data.results
-    .filter((t) => t.name)
-    .map((t) => {
+  const lists = await Promise.all(
+    queryVariants(q).map((v) => fetchJson(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(v)}&taxon_id=1&locale=id&per_page=${limit}`, 4000))
+  );
+  const seen = new Set();
+  const taxa = [];
+  for (const data of lists) {
+    for (const t of data?.results || []) {
+      if (!t.name || seen.has(t.id)) continue;
+      seen.add(t.id);
+      taxa.push(t);
+    }
+  }
+  return Promise.all(
+    taxa.slice(0, limit).map(async (t, i) => {
       const sci = t.name;
       const common = t.preferred_common_name || t.english_common_name || sci;
       const cs = t.conservation_status || {};
@@ -169,39 +199,59 @@ async function queryInat(q, limit = 5) {
         iucn: iucn.charAt(0).toUpperCase() + iucn.slice(1),
         observations_count: t.observations_count || 0,
         photo_url: dp.medium_url || dp.square_url || "",
-        summary: "",
+        // Ringkasan dari artikel Wikipedia yang ditautkan iNaturalist (3 teratas saja agar cepat)
+        summary: i < 3 && t.wikipedia_url ? await wikiSummaryFromUrl(t.wikipedia_url) : "",
         wiki_url: t.wikipedia_url || "",
         gbif_key: null,
       };
-    });
+    })
+  );
+}
+
+// Validasi kandidat nama ilmiah dari teks Wikipedia ke GBIF (menghindari "latin" palsu seperti "Mulai pertama").
+async function validateLatin(text) {
+  // Utamakan binomial (Genus spesies), cek paralel ke GBIF agar tetap cepat (batas waktu Netlify Function 10 detik).
+  const all = String(text).match(/\b[A-Z][a-z]{2,}(?:\s[a-z]{3,})?\b/g) || [];
+  const cands = [...new Set([...all.filter((c) => c.includes(" ")), ...all.filter((c) => !c.includes(" ") && /(idae|inae)$/.test(c))])].slice(0, 4);
+  const results = await Promise.all(
+    cands.map((c) => fetchJson(`https://api.gbif.org/v1/species/match?name=${encodeURIComponent(c)}&kingdom=Animalia&strict=true`, 2000))
+  );
+  for (const m of results) {
+    if (m && m.matchType === "EXACT" && m.kingdom === "Animalia" && m.canonicalName && /^(SPECIES|GENUS|FAMILY|SUBSPECIES)$/.test(m.rank || "")) {
+      return { latin: m.canonicalName, cls: m.class || "", gbifKey: m.usageKey || null };
+    }
+  }
+  return null;
 }
 
 async function queryWiki(q, lang = "id", limit = 3) {
-  const sData = await fetchJson(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=${limit}&format=json`);
+  const sData = await fetchJson(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=${limit}&format=json`, 3000);
   const hits = sData?.query?.search || [];
   const items = await Promise.all(
     hits.map(async (hit) => {
       const title = hit.title || "";
       if (!title) return null;
-      const sum = await fetchJson(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, 3500);
+      const sum = await fetchJson(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, 2500);
       if (!sum) return null;
       const extract = sum.extract || "";
-      const combined = `${title} ${sum.description || ""} ${extract}`.toLowerCase();
-      if (!ANIMAL_HINTS.some((h) => combined.includes(h))) return null;
-      const m = extract.match(/\b([A-Z][a-z]{2,}\s+[a-z]{3,})\b/);
+      const desc = sum.description || "";
+      const head = `${title} ${desc} ${extract.slice(0, 200)}`;
+      if (!TAXON_WORDS.test(`${desc} ${extract}`) || NON_ANIMAL_WORDS.test(`${desc} ${extract.slice(0, 160)}`)) return null;
+      const v = await validateLatin(`${title} ${extract}`);
+      if (!v) return null; // tidak terkonfirmasi sebagai takson hewan di GBIF
       return {
         source: `Wikipedia (${lang.toUpperCase()})`,
         taxon_id: null,
         name: title,
-        latin: m ? m[1] : title,
+        latin: v.latin,
         rank: "species",
-        group: mapGroup(null, combined),
+        group: mapGroup(v.cls || null, head.toLowerCase()),
         iucn: "Lihat IUCN Red List",
         observations_count: 0,
         photo_url: sum.thumbnail?.source || "",
         summary: extract.slice(0, 420).trim(),
         wiki_url: sum.content_urls?.desktop?.page || "",
-        gbif_key: null,
+        gbif_key: v.gbifKey,
       };
     })
   );
@@ -209,12 +259,14 @@ async function queryWiki(q, lang = "id", limit = 3) {
 }
 
 async function queryGbif(q, limit = 4) {
-  const data = await fetchJson(`https://api.gbif.org/v1/species/search?q=${encodeURIComponent(q)}&highertaxon_key=1&limit=${limit}`);
+  const lists = await Promise.all(
+    queryVariants(q).map((v) => fetchJson(`https://api.gbif.org/v1/species/search?q=${encodeURIComponent(v)}&highertaxon_key=1&limit=${limit}`, 4000))
+  );
   const out = [];
   const seen = new Set();
-  for (const r of data?.results || []) {
+  for (const r of lists.flatMap((d) => d?.results || [])) {
     const sci = r.canonicalName || r.scientificName || "";
-    if (!sci || seen.has(sci.toLowerCase())) continue;
+    if (!sci || seen.has(sci.toLowerCase()) || r.kingdom !== "Animalia") continue;
     seen.add(sci.toLowerCase());
     const cls = r.class || r.phylum || "Animalia";
     const vern = (r.vernacularNames || []).find((v) => v.language === "ind")?.vernacularName
@@ -235,7 +287,7 @@ async function queryGbif(q, limit = 4) {
       gbif_key: r.key,
     });
   }
-  return out;
+  return out.slice(0, limit);
 }
 
 async function deepsearchExternal(q, limit = 8) {
@@ -266,6 +318,7 @@ async function deepsearchExternal(q, limit = 8) {
         if (!cur.wiki_url && item.wiki_url) cur.wiki_url = item.wiki_url;
         if (!cur.taxon_id && item.taxon_id) cur.taxon_id = item.taxon_id;
         if (!cur.gbif_key && item.gbif_key) cur.gbif_key = item.gbif_key;
+        if ((item.observations_count || 0) > (cur.observations_count || 0)) cur.observations_count = item.observations_count;
       }
     }
   }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@600;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=11" />
+  <link rel="stylesheet" href="/static/style.css?v=12" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦁</text></svg>" />
 </head>
 <body>
@@ -23,6 +23,7 @@
           <a href="#" class="nav-active">Beranda</a>
           <a href="#scan">Identifikasi</a>
           <a href="#encyclopedia">Ensiklopedia</a>
+          <a href="#peta">Peta Endemik</a>
           <a href="#journal">Jurnal &amp; NatGeo</a>
           <a href="#stats">Statistik</a>
         </div>
@@ -232,6 +233,33 @@
       </div>
     </section>
 
+    <!-- 5a. PETA DUNIA SATWA ENDEMIK -->
+    <section class="white-board" id="peta">
+      <div class="board-head">
+        <div>
+          <span class="kicker">Satwa yang hanya hidup di satu wilayah</span>
+          <h2>Peta Satwa Endemik Dunia</h2>
+        </div>
+      </div>
+      <div class="map-areas" role="group" aria-label="Pilih wilayah peta">
+        <button type="button" class="map-area active" data-area="dunia">Seluruh dunia</button>
+        <button type="button" class="map-area" data-area="indonesia">Indonesia</button>
+        <button type="button" class="map-area" data-area="asia">Asia</button>
+        <button type="button" class="map-area" data-area="australia">Australia</button>
+        <button type="button" class="map-area" data-area="afrika">Afrika &amp; Madagaskar</button>
+        <button type="button" class="map-area" data-area="amerika">Amerika</button>
+      </div>
+      <div class="map-layout">
+        <div class="map-frame">
+          <svg id="world-map" role="img" aria-label="Peta dunia dengan penanda satwa endemik"></svg>
+          <p class="map-note">Titik menunjukkan perkiraan pusat sebaran alami. Garis pantai: Natural Earth.</p>
+        </div>
+        <aside id="map-card" class="map-card" aria-live="polite">
+          <p class="muted">Pilih salah satu titik di peta untuk melihat satwa endemik di wilayah itu.</p>
+        </aside>
+      </div>
+    </section>
+
     <!-- 5. ENCYCLOPEDIA & GLOBAL PEST EXPLORER WITH REAL PHOTOS -->
     <section class="white-board" id="encyclopedia">
       <div class="kb-head">
@@ -316,6 +344,6 @@
     </footer>
   </div>
 
-  <script src="/static/app.js?v=10"></script>
+  <script src="/static/app.js?v=11"></script>
 </body>
 </html>

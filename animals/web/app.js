@@ -974,3 +974,121 @@ async function loadStats() {
 loadInfo();
 loadLabels();
 loadStats();
+
+// --- Peta dunia satwa endemik ---
+(function initEndemicMap() {
+  const svg = $("world-map");
+  const card = $("map-card");
+  if (!svg || !card) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let data = null;
+  let view = null;
+  let activeId = null;
+
+  const el = (tag, attrs) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    return n;
+  };
+
+  function setView(v) {
+    view = v;
+    svg.setAttribute("viewBox", v.join(" "));
+    // Ukuran titik mengikuti zoom agar tetap terlihat sama besar di layar
+    // Di layar sempit titik diperbesar agar tetap mudah diketuk jari (target sentuh ~24px)
+    const boost = Math.max(1, 720 / (svg.clientWidth || 720));
+    const k = (v[2] / data.width) * boost;
+    svg.style.setProperty("--mk", k.toFixed(4));
+    svg.querySelectorAll(".mk-dot").forEach((c) => c.setAttribute("r", (7 * k).toFixed(2)));
+    svg.querySelectorAll(".mk-ring").forEach((c) => c.setAttribute("r", (12 * k).toFixed(2)));
+    svg.querySelectorAll(".mk-dot, .mk-ring").forEach((c) => c.setAttribute("stroke-width", (2 * k).toFixed(2)));
+  }
+
+  function zoomTo(target) {
+    if (reduceMotion || !view) return setView(target);
+    const from = view.slice();
+    const t0 = performance.now();
+    const dur = 550;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setView(from.map((f, i) => f + (target[i] - f) * e));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  async function showCard(m) {
+    activeId = m.id;
+    svg.querySelectorAll(".mk").forEach((g) => g.classList.toggle("active", g.dataset.id === m.id));
+    const e = allLabels.find((l) => l.id === m.id) || {};
+    card.innerHTML = `
+      <div class="map-photo-wrap"><img class="map-photo" alt="${esc(m.name)}" src="${esc(GROUP_FALLBACK_PHOTOS[m.group] || "/static/assets/photos/hero_rhino.jpg")}" /></div>
+      <div class="res-badges">
+        <span class="badge">${GROUP_ICONS[m.group] || "🐾"} ${esc(m.group)}</span>
+        <span class="iucn ${iucnClass(m.iucn)}">${esc((m.iucn || "-").split(" (")[0])}</span>
+      </div>
+      <h3 class="map-name">${esc(m.name)}</h3>
+      <div class="latin">${esc(m.latin)}</div>
+      <p class="map-region">📍 ${esc(m.region)}</p>
+      ${e.habitat ? `<p class="kb-meta"><b>Habitat:</b> ${esc(e.habitat)}</p>` : ""}
+      ${e.fact ? `<p class="kb-fact">${esc(e.fact)}</p>` : ""}
+      <button type="button" class="gold-pill map-open">Buka di ensiklopedia</button>`;
+    card.querySelector(".map-open").addEventListener("click", () => {
+      activeGroup = "Semua";
+      pestOnly = false;
+      $("kb-search").value = m.latin.split(" /")[0];
+      renderKB();
+      document.getElementById("encyclopedia").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    });
+    // Foto asli dari iNaturalist (cache bersama ensiklopedia)
+    try {
+      let url = photoCache[m.latin];
+      if (url === undefined) {
+        const res = await (await fetch(`${API}/api/taxon-photo?q=${encodeURIComponent(m.latin)}`)).json();
+        url = photoCache[m.latin] = res.url || "";
+      }
+      const img = card.querySelector(".map-photo");
+      if (url && img && activeId === m.id) img.src = url;
+    } catch { /* tetap pakai foto cadangan */ }
+  }
+
+  function draw() {
+    svg.innerHTML = "";
+    svg.appendChild(el("path", { d: data.sphere, class: "map-sea" }));
+    svg.appendChild(el("path", { d: data.land, class: "map-land" }));
+    const layer = el("g", { class: "map-markers" });
+    for (const m of data.markers) {
+      const g = el("g", { class: "mk", "data-id": m.id, "data-area": m.area, tabindex: "0", role: "button", "aria-label": `${m.name}, endemik ${m.region}` });
+      g.appendChild(el("circle", { class: "mk-ring", cx: m.x, cy: m.y, r: 12 }));
+      g.appendChild(el("circle", { class: "mk-dot", cx: m.x, cy: m.y, r: 7 }));
+      const title = el("title");
+      title.textContent = `${m.name} — ${m.region}`;
+      g.appendChild(title);
+      g.addEventListener("click", () => showCard(m));
+      g.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showCard(m); }
+      });
+      layer.appendChild(g);
+    }
+    svg.appendChild(layer);
+    setView(data.views.dunia);
+    window.addEventListener("resize", () => view && setView(view));
+  }
+
+  document.querySelectorAll(".map-area").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!data) return;
+      document.querySelectorAll(".map-area").forEach((b) => b.classList.toggle("active", b === btn));
+      zoomTo(data.views[btn.dataset.area]);
+      const first = data.markers.find((m) => m.area === btn.dataset.area);
+      if (first) showCard(first);
+    });
+  });
+
+  fetch("/static/assets/world-map.json")
+    .then((r) => r.json())
+    .then((d) => { data = d; draw(); })
+    .catch(() => { card.innerHTML = `<p class="muted">Peta belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.</p>`; });
+})();

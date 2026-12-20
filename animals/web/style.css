@@ -780,3 +780,25 @@ h4 { font-family: var(--body); }
 /* Mobile: izinkan isi grid menyusut (sebelumnya halaman meluber ~16px ke kanan) */
 .page-shell > * { min-width: 0; }
 .hero-card { max-width: 100%; }
+
+/* Latar lanskap sabana (ilustrasi SVG) — tetap di tempat saat halaman digulir */
+html { background: #cdb585; }
+body { background: transparent; position: relative; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(205, 181, 133, 0.35) 0%, rgba(205, 181, 133, 0.15) 50%, rgba(30, 26, 18, 0.25) 100%),
+    url("/static/assets/bg-savanna.svg") center bottom / cover no-repeat;
+}
+/* Judul seksi yang langsung menempel di atas lanskap diberi panel kanvas tipis agar tetap terbaca */
+.section-head {
+  background: rgba(241, 230, 204, 0.88);
+  padding: 18px 22px;
+  border-radius: 3px;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}

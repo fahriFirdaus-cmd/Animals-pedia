@@ -62,7 +62,9 @@ function dangerBadgeHtml(item, extraClass = "") {
     return `<span class="venom-badge ${extraClass}">☠️ BERBISA (VENOMOUS)</span>`;
   }
   const lvl = (item.danger_level || "").toLowerCase();
-  const label = lvl.includes("beracun")
+  const label = lvl.includes("listrik")
+    ? "⚡ KEJUTAN LISTRIK"
+    : lvl.includes("beracun")
     ? "🧪 BERACUN (POISONOUS)"
     : lvl.includes("vektor")
     ? "🦟 VEKTOR PENYAKIT"

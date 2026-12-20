@@ -49,7 +49,9 @@ LABELS = json.loads((MODEL_DIR / "labels.json").read_text(encoding="utf-8"))
 EXT_PATH = MODEL_DIR / "extended_fauna.json"
 EXTENDED = json.loads(EXT_PATH.read_text(encoding="utf-8")) if EXT_PATH.exists() else []
 
-VENOMOUS_INDICES = {5, 6, 45, 48, 63, 64, 65, 66, 67, 68, 71, 75, 79, 103, 107, 396}
+# Pari listrik (5) tidak berbisa: ia melumpuhkan mangsa dengan kejutan listrik -> kategori sendiri.
+ELECTRIC_INDICES = {5}
+VENOMOUS_INDICES = {6, 45, 48, 63, 64, 65, 66, 67, 68, 71, 75, 79, 103, 107, 396}
 POISONOUS_INDICES = {25, 27, 115, 397}
 PREDATOR_INDICES = {2, 3, 4, 49, 50, 288, 290, 291, 292, 294, 296, 344, 385, 386}
 VECTOR_INDICES = {78}
@@ -73,7 +75,9 @@ def _enrich_entry(entry: dict) -> dict:
         return item
     idx = item.get("index")
     fid = item.get("id", "")
-    if idx in VENOMOUS_INDICES or fid in VENOMOUS_EXT_IDS:
+    if idx in ELECTRIC_INDICES:
+        item.update({"is_dangerous": True, "is_venomous": False, "danger_level": "Kejutan Listrik (Electric)", "danger_detail": item.get("advice", "-")})
+    elif idx in VENOMOUS_INDICES or fid in VENOMOUS_EXT_IDS:
         item.update({"is_dangerous": True, "is_venomous": True, "danger_level": "Berbisa (Venomous)", "danger_detail": item.get("advice", "-")})
     elif idx in POISONOUS_INDICES:
         item.update({"is_dangerous": True, "is_venomous": False, "danger_level": "Beracun (Poisonous)", "danger_detail": item.get("advice", "-")})

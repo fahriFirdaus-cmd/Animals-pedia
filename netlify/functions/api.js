@@ -342,6 +342,41 @@ async function deepsearchExternal(q, limit = 8) {
   return final;
 }
 
+// --- Jurnal penelitian (OpenAlex: katalog terbuka >250 juta karya ilmiah, tanpa API key) ---
+const journalCache = new Map();
+function rebuildAbstract(inv) {
+  if (!inv) return "";
+  const words = [];
+  for (const [w, pos] of Object.entries(inv)) for (const i of pos) words[i] = w;
+  return words.filter(Boolean).join(" ");
+}
+async function searchJournals(q, limit = 5) {
+  const clean = q.replace(/[/,;()].*/, "").replace(/spp\.?/g, "").trim() || q;
+  const key = `${clean.toLowerCase()}:${limit}`;
+  if (journalCache.has(key)) return journalCache.get(key);
+  const fields = "id,title,publication_year,doi,cited_by_count,primary_location,authorships,open_access,abstract_inverted_index";
+  const url = `https://api.openalex.org/works?filter=title_and_abstract.search:${encodeURIComponent(`"${clean}"`)},has_abstract:true&sort=relevance_score:desc&per_page=${limit}&select=${fields}&mailto=faunascan@example.org`;
+  const data = await fetchJson(url, 6000);
+  const items = (data?.results || []).map((w) => {
+    const authors = (w.authorships || []).map((a) => a.author?.display_name).filter(Boolean);
+    const abs = rebuildAbstract(w.abstract_inverted_index);
+    return {
+      title: w.title || "(tanpa judul)",
+      year: w.publication_year || null,
+      venue: w.primary_location?.source?.display_name || "",
+      authors: authors.slice(0, 3).join(", ") + (authors.length > 3 ? " dkk." : ""),
+      doi: w.doi || "",
+      url: w.open_access?.oa_url || w.doi || w.primary_location?.landing_page_url || w.id,
+      is_oa: Boolean(w.open_access?.is_oa),
+      cited_by: w.cited_by_count || 0,
+      abstract: abs.length > 700 ? abs.slice(0, 700).replace(/\s\S*$/, "") + "…" : abs,
+    };
+  });
+  const out = { query: clean, source: "OpenAlex", count: data?.meta?.count || 0, items };
+  journalCache.set(key, out);
+  return out;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return jsonResp(204, {});
 
@@ -402,6 +437,13 @@ exports.handler = async (event) => {
       external,
       sources: ["local_kb", "inaturalist", "wikipedia_id", "wikipedia_en", "gbif"],
     });
+  }
+
+  if (path.endsWith("/journals")) {
+    const q = (qs.q || "").trim();
+    if (q.length < 3) return jsonResp(400, { detail: "Kata kunci minimal 3 huruf (nama latin lebih tepat)" });
+    const limit = Math.min(8, Math.max(1, parseInt(qs.limit || "5", 10) || 5));
+    return jsonResp(200, await searchJournals(q, limit));
   }
 
   if (path.endsWith("/taxon-photo")) {

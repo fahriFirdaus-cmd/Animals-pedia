@@ -95,6 +95,7 @@ function verifyButtonHtml(item) {
 }
 
 function renderLocalCard(l, withVerify = false) {
+  l = applyUserEdits(l);
   const fallback = GROUP_FALLBACK_PHOTOS[l.group] || "/static/assets/photos/hero_rhino.jpg";
   const initialSrc = photoCache[l.latin] || fallback;
   const statusBadge = l.is_dangerous
@@ -120,6 +121,7 @@ function renderLocalCard(l, withVerify = false) {
       <div class="kb-body">
         <h3>${esc(l.name)}</h3>
         <div class="latin">${esc(l.latin)}</div>
+        ${l.user_edited ? `<p class="kb-meta user-flag">✏️ Diperbarui sendiri${(l.user_notes || []).length ? ` · ${l.user_notes.length} catatan jurnal` : ""}</p>` : ""}
         ${dangerLine}
         ${pestInfo}
         <p class="kb-meta"><b>Habitat:</b> ${esc(l.habitat)}</p>
@@ -826,6 +828,7 @@ function renderAutoSearchSection(r) {
 }
 
 function renderResult(r, roundTrip) {
+  if (r.recognized) r = applyUserEdits(r);
   const pct = (v) => (v * 100).toFixed(1) + "%";
   const groupHint =
     !r.recognized && r.suspected_group && r.suspected_group !== "-"
@@ -888,6 +891,7 @@ function renderResult(r, roundTrip) {
       Total server ${r.total_ms} ms · Round-trip ${roundTrip.toFixed(0)} ms</div>`;
 
   bindVerifyButtons($("result"));
+  attachResearchTools(r);
 
   if (r.recognized) {
     const rBtn = $("rec-btn");
@@ -1022,7 +1026,7 @@ loadStats();
   async function showCard(m) {
     activeId = m.id;
     svg.querySelectorAll(".mk").forEach((g) => g.classList.toggle("active", g.dataset.id === m.id));
-    const e = allLabels.find((l) => l.id === m.id) || {};
+    const e = applyUserEdits(allLabels.find((l) => l.id === m.id) || { latin: m.latin });
     card.innerHTML = `
       <div class="map-photo-wrap"><img class="map-photo" alt="${esc(m.name)}" src="${esc(GROUP_FALLBACK_PHOTOS[m.group] || "/static/assets/photos/hero_rhino.jpg")}" /></div>
       <div class="res-badges">
@@ -1092,3 +1096,168 @@ loadStats();
     .then((d) => { data = d; draw(); })
     .catch(() => { card.innerHTML = `<p class="muted">Peta belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.</p>`; });
 })();
+
+
+// --- Koreksi mandiri & catatan dari jurnal penelitian ---
+// Perbaikan data dan catatan jurnal disimpan di browser ini (localStorage), dikunci per nama latin.
+const EDITS_KEY = "faunascan_user_edits";
+const EDIT_FIELDS = ["name", "latin", "group", "habitat", "diet", "fact"];
+const latinKey = (s) => String(s || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+
+function loadEdits() {
+  try { return JSON.parse(localStorage.getItem(EDITS_KEY) || "{}"); } catch { return {}; }
+}
+function saveEdits(all) {
+  try { localStorage.setItem(EDITS_KEY, JSON.stringify(all)); return true; } catch { return false; }
+}
+function applyUserEdits(item) {
+  if (!item || !item.latin || item.latin === "-") return item;
+  const e = loadEdits()[latinKey(item.latin)];
+  if (!e) return item;
+  const merged = { ...item, user_notes: e.notes || [], user_edited: true };
+  for (const f of EDIT_FIELDS) if (e[f]) merged[f] = e[f];
+  if (e.name) merged.label = e.name;
+  return merged;
+}
+function updateEdit(latin, patch) {
+  const all = loadEdits();
+  const k = latinKey(latin);
+  all[k] = { ...(all[k] || {}), ...patch, updated: new Date().toISOString() };
+  return saveEdits(all);
+}
+
+function firstSentences(text, n = 2) {
+  const parts = String(text || "").match(/[^.!?]+[.!?]+/g) || [String(text || "")];
+  return parts.slice(0, n).join(" ").trim();
+}
+
+function paperHtml(p, i) {
+  const meta = [p.authors, p.year, p.venue].filter(Boolean).map(esc).join(" · ");
+  return `
+    <article class="paper">
+      <a class="paper-title" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.title)}</a>
+      <div class="paper-meta">${meta}${p.cited_by ? ` · dikutip ${p.cited_by}×` : ""}${p.is_oa ? ` · <span class="oa">Akses terbuka</span>` : ""}</div>
+      ${p.abstract ? `<details class="paper-abs"><summary>Baca abstrak</summary><p>${esc(p.abstract)}</p></details>` : ""}
+      <button type="button" class="paper-add" data-i="${i}">📌 Tambahkan ke catatan satwa</button>
+      <div class="paper-editor" hidden></div>
+    </article>`;
+}
+
+async function renderJournalsInto(box, latin, onAdd) {
+  box.innerHTML = `<p class="muted">Mencari jurnal penelitian tentang <i>${esc(latin)}</i> di OpenAlex…</p>`;
+  try {
+    const res = await (await fetch(`${API}/api/journals?q=${encodeURIComponent(latin)}&limit=5`)).json();
+    const items = res.items || [];
+    if (!items.length) {
+      box.innerHTML = `<p class="muted">Belum ada jurnal ber-abstrak untuk <i>${esc(latin)}</i>. Coba cari manual di <a href="https://scholar.google.com/scholar?q=${encodeURIComponent(latin)}" target="_blank" rel="noopener noreferrer">Google Scholar ↗</a>.</p>`;
+      return;
+    }
+    box.innerHTML = `<p class="muted journal-count">${res.count.toLocaleString("id-ID")} karya ilmiah ditemukan · 5 paling relevan:</p>${items.map(paperHtml).join("")}`;
+    box.querySelectorAll(".paper-add").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = items[+btn.dataset.i];
+        const ed = btn.nextElementSibling;
+        ed.hidden = false;
+        btn.hidden = true;
+        ed.innerHTML = `
+          <label class="fix-label">Catatan (boleh diringkas ke bahasa Indonesia)
+            <textarea rows="3">${esc(firstSentences(p.abstract))}</textarea></label>
+          <div class="fix-actions">
+            <button type="button" class="gold-pill note-save">Simpan catatan</button>
+            <button type="button" class="btn-inline note-cancel">Batal</button>
+          </div>`;
+        ed.querySelector(".note-cancel").addEventListener("click", () => { ed.hidden = true; btn.hidden = false; });
+        ed.querySelector(".note-save").addEventListener("click", () => {
+          const text = ed.querySelector("textarea").value.trim();
+          if (!text) return;
+          onAdd({ text, title: p.title, year: p.year, authors: p.authors, url: p.url, added: new Date().toISOString() });
+          ed.innerHTML = `<p class="note-ok">✅ Tersimpan di catatan satwa.</p>`;
+        });
+      });
+    });
+  } catch {
+    box.innerHTML = `<p class="muted">Jurnal belum bisa dimuat. Periksa koneksi lalu coba lagi.</p>`;
+  }
+}
+
+function notesHtml(notes) {
+  if (!notes || !notes.length) return "";
+  return `<div class="user-notes"><b>📝 Catatan riset Anda</b>${notes
+    .map((n, i) => `
+      <div class="user-note">
+        <p>${esc(n.text)}</p>
+        <div class="paper-meta">Sumber: <a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>${n.year ? ` (${esc(n.year)})` : ""}
+          · <button type="button" class="note-del" data-i="${i}">Hapus</button></div>
+      </div>`)
+    .join("")}</div>`;
+}
+
+function attachResearchTools(r) {
+  const host = $("result");
+  if (!host || !r.recognized || !r.latin || r.latin === "-") return;
+  const groups = Object.keys(GROUP_ICONS);
+  const box = document.createElement("div");
+  box.className = "research-box";
+  box.innerHTML = `
+    <div class="research-head"><h4>📚 Jurnal penelitian</h4><span class="muted">Sumber: OpenAlex (katalog karya ilmiah terbuka)</span></div>
+    <div class="notes-slot">${notesHtml(r.user_notes)}</div>
+    <div class="journal-list"></div>
+    <details class="fix-panel">
+      <summary>✏️ Data kurang tepat? Perbaiki sendiri</summary>
+      <form class="fix-form">
+        <label class="fix-label">Nama hewan<input name="name" value="${esc(r.label || r.name || "")}" required minlength="2" /></label>
+        <label class="fix-label">Nama latin<input name="latin" value="${esc(r.latin)}" /></label>
+        <label class="fix-label">Kelompok<select name="group">${groups.map((g) => `<option ${g === r.group ? "selected" : ""}>${g}</option>`).join("")}</select></label>
+        <label class="fix-label">Habitat<input name="habitat" value="${esc(r.habitat || "")}" /></label>
+        <label class="fix-label">Diet<input name="diet" value="${esc(r.diet || "")}" /></label>
+        <label class="fix-label">Fakta<textarea name="fact" rows="3">${esc(r.fact || "")}</textarea></label>
+        <p class="muted">Kalau nama atau nama latin diganti, foto ini juga ikut diverifikasi ulang sebagai hewan tersebut.</p>
+        <div class="fix-actions"><button type="submit" class="gold-pill">Simpan perbaikan</button></div>
+      </form>
+    </details>`;
+  const top3 = host.querySelector(".top3");
+  host.insertBefore(box, top3 || null);
+
+  let latin = r.latin;
+  const refreshNotes = () => {
+    const e = loadEdits()[latinKey(latin)] || {};
+    box.querySelector(".notes-slot").innerHTML = notesHtml(e.notes);
+    box.querySelectorAll(".note-del").forEach((b) =>
+      b.addEventListener("click", () => {
+        const notes = (loadEdits()[latinKey(latin)] || {}).notes || [];
+        notes.splice(+b.dataset.i, 1);
+        updateEdit(latin, { notes });
+        refreshNotes();
+        renderKB();
+      })
+    );
+  };
+  refreshNotes();
+
+  renderJournalsInto(box.querySelector(".journal-list"), latin, (note) => {
+    const notes = (loadEdits()[latinKey(latin)] || {}).notes || [];
+    notes.unshift(note);
+    updateEdit(latin, { notes });
+    refreshNotes();
+    renderKB();
+  });
+
+  box.querySelector(".fix-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const patch = Object.fromEntries(EDIT_FIELDS.map((f) => [f, String(fd.get(f) || "").trim()]));
+    const newLatin = patch.latin || latin;
+    const changedSpecies = latinKey(newLatin) !== latinKey(r.latin) || patch.name.toLowerCase() !== String(r.label || "").toLowerCase();
+    if (!updateEdit(newLatin, patch)) {
+      alert("Perbaikan tidak bisa disimpan: penyimpanan browser penuh atau diblokir.");
+      return;
+    }
+    if (changedSpecies && currentScanId) {
+      // Hewan salah dikenali -> verifikasi ulang foto ini sebagai hewan yang benar
+      submitVerify({ name: patch.name, latin: newLatin, group: patch.group, habitat: patch.habitat, diet: patch.diet, summary: patch.fact });
+    } else {
+      renderResult({ ...r, ...patch, label: patch.name }, 0);
+    }
+    renderKB();
+  });
+}

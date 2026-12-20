@@ -472,3 +472,51 @@ def build_auto_search(catalog: list[dict], filename: str | None, top3: list[dict
             "iucn_gisd": "https://www.iucngisd.org/gisd/",
         },
     }
+
+
+# --- Jurnal penelitian (OpenAlex, tanpa API key) ---
+def _rebuild_abstract(inv: dict | None) -> str:
+    if not inv:
+        return ""
+    words: dict[int, str] = {}
+    for w, pos in inv.items():
+        for i in pos:
+            words[i] = w
+    return " ".join(words[i] for i in sorted(words))
+
+
+def search_journals(query: str, limit: int = 5) -> dict:
+    clean = re.sub(r"[/,;()].*", "", query or "").replace("spp.", "").strip() or (query or "")
+    cache_key = f"journals:{clean.lower()}:{limit}"
+    now = time.time()
+    cached = _SEARCH_CACHE.get(cache_key)
+    if cached and (now - cached[0]) < _CACHE_TTL_S:
+        return cached[1]
+    fields = "id,title,publication_year,doi,cited_by_count,primary_location,authorships,open_access,abstract_inverted_index"
+    flt = urllib.parse.quote(f'title_and_abstract.search:"{clean}",has_abstract:true')
+    url = (f"https://api.openalex.org/works?filter={flt}&sort=relevance_score:desc&per_page={limit}"
+           f"&select={fields}&mailto=faunascan@example.org")
+    data = _fetch_json(url, timeout=6.0) or {}
+    items = []
+    for w in data.get("results", []):
+        authors = [a.get("author", {}).get("display_name") for a in w.get("authorships", []) if a.get("author")]
+        authors = [a for a in authors if a]
+        abs_text = _rebuild_abstract(w.get("abstract_inverted_index"))
+        if len(abs_text) > 700:
+            abs_text = abs_text[:700].rsplit(" ", 1)[0] + "…"
+        loc = w.get("primary_location") or {}
+        oa = w.get("open_access") or {}
+        items.append({
+            "title": w.get("title") or "(tanpa judul)",
+            "year": w.get("publication_year"),
+            "venue": (loc.get("source") or {}).get("display_name", ""),
+            "authors": ", ".join(authors[:3]) + (" dkk." if len(authors) > 3 else ""),
+            "doi": w.get("doi") or "",
+            "url": oa.get("oa_url") or w.get("doi") or loc.get("landing_page_url") or w.get("id"),
+            "is_oa": bool(oa.get("is_oa")),
+            "cited_by": w.get("cited_by_count", 0),
+            "abstract": abs_text,
+        })
+    out = {"query": clean, "source": "OpenAlex", "count": (data.get("meta") or {}).get("count", 0), "items": items}
+    _SEARCH_CACHE[cache_key] = (now, out)
+    return out

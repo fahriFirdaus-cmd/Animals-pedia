@@ -26,6 +26,7 @@ try:
         build_reference_links,
         deepsearch_external_animals,
         fetch_taxon_photo,
+        search_journals,
         search_local_catalog,
     )
 except ImportError:
@@ -34,6 +35,7 @@ except ImportError:
         build_reference_links,
         deepsearch_external_animals,
         fetch_taxon_photo,
+        search_journals,
         search_local_catalog,
     )
 
@@ -614,6 +616,12 @@ def verify_scan(req: VerifyRequest):
 @app.get("/api/verified")
 def list_verified():
     return {"count": len(VERIFIED_META), "items": VERIFIED_META}
+
+
+@app.get("/api/journals")
+def journals(q: str = Query(..., min_length=3), limit: int = Query(5, ge=1, le=8)):
+    """Jurnal penelitian tentang satwa (OpenAlex) untuk melengkapi & mengoreksi data."""
+    return search_journals(q, limit)
 
 
 @app.get("/api/taxon-photo")

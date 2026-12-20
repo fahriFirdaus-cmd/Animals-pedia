@@ -1,30 +1,34 @@
 :root {
-  --bg: #2b2421;
-  --surface: #ffffff;
-  --ivory: #faf8f5;
-  --gold: #ebb236;
-  --gold-dark: #d2981e;
-  --olive: #5d633b;
-  --ink: #231d1a;
-  --muted: #6e635c;
-  --line: #e7e1d8;
-  --sage: #2d6a4f;
-  --sage-soft: #eaf4ef;
-  --red: #b91c1c;
+  /* Palet "golden hour di sabana" */
+  --bg: #cdb585;          /* rumput kering & debu sabana */
+  --surface: #f1e6cc;     /* kain tenda kanvas */
+  --ivory: #e9dbb8;       /* kanvas yang lebih tua */
+  --gold: #d9902b;        /* oker matahari terbenam */
+  --gold-dark: #b8741c;
+  --olive: #4f5a2a;       /* seragam ranger */
+  --ink: #33240f;         /* tanah umber */
+  --muted: #6b5634;
+  --line: #c9b48a;
+  --sage: #4f5a2a;
+  --sage-soft: #e1dcb7;
+  --red: #9c3d1b;         /* bara: hanya untuk peringatan */
+  --night: #1e1a12;       /* bayangan akasia */
+  --display: "Big Shoulders Stencil Display", "Arial Narrow", Impact, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--body);
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3 {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--display);
   letter-spacing: -0.01em;
 }
 
@@ -394,7 +398,7 @@ button.analyze-btn:disabled { background: #e5dfd6; color: #9c9288; cursor: defau
 .iucn-amber { background: #fef3c7; color: #92400e; }
 .iucn-green { background: #dcfce7; color: #166534; }
 
-.label { font-family: "Playfair Display", Georgia, serif; font-size: 25px; font-weight: 700; }
+.label { font-family: var(--display); font-size: 25px; font-weight: 700; }
 .latin { font-style: italic; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .recognized .label { color: var(--sage); }
 .unknown .label { color: #b45309; }
@@ -507,7 +511,7 @@ button.analyze-btn:disabled { background: #e5dfd6; color: #9c9288; cursor: defau
   z-index: 2;
   text-align: center;
   color: #fff;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--display);
   font-weight: 700;
   font-size: 17px;
 }
@@ -644,3 +648,135 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line
 .footer-links a { color: #fff; text-decoration: none; font-size: 12px; }
 .footer-links a:hover { color: var(--gold); }
 .footer-right small { font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+
+
+/* ================================================================
+   SAFARI AFRIKA — lapisan tema (golden hour di sabana)
+   ================================================================ */
+body {
+  background:
+    radial-gradient(1200px 500px at 80% -10%, rgba(217, 144, 43, 0.35), transparent 70%),
+    var(--bg);
+  line-height: 1.55;
+}
+h1, h2, h3 { font-weight: 800; letter-spacing: 0.01em; line-height: 1; }
+h4 { font-family: var(--body); }
+
+/* Sudut tegas seperti peti ekspedisi; kanvas di atas debu */
+.hero-card, .white-board, .split-banner, .spot-card, .result-col, #drop,
+.facts-box, .advice, .news-item, .div-card, .kb-item, .ext-card, .auto-box { border-radius: 3px; }
+.white-board {
+  background: var(--surface);
+  border-top: 6px solid var(--olive);
+  box-shadow: 0 1px 0 rgba(51, 36, 15, 0.25);
+}
+.gold-pill, .dark-pill, button.analyze-btn, .sample-btn, .gpill, .badge, .iucn,
+.status-chip, .nav-links a, .tab, #kb-search, .btn-inline, .btn-verify-inline, .verify-btn, .chip-btn {
+  border-radius: 3px;
+}
+.gold-pill, button.analyze-btn { background: var(--gold); color: var(--night); font-weight: 700; }
+.dark-pill { background: var(--night); color: var(--surface); }
+
+/* Hero: langit senja menyatu ke cakrawala sabana */
+.hero-card { background: var(--night); box-shadow: 0 30px 60px -30px rgba(30, 26, 18, 0.9); }
+.hero-overlay {
+  background:
+    linear-gradient(180deg, rgba(222, 120, 40, 0.42) 0%, rgba(140, 60, 20, 0.18) 45%, rgba(30, 26, 18, 0.15) 70%, rgba(30, 26, 18, 0.85) 100%),
+    linear-gradient(90deg, rgba(30, 26, 18, 0.78) 0%, rgba(30, 26, 18, 0.25) 60%, transparent 100%);
+  mix-blend-mode: normal;
+}
+.hero-img { filter: sepia(0.35) saturate(1.15) contrast(1.05); }
+.hero-horizon {
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  width: 100%;
+  height: 22%;
+  min-height: 70px;
+  fill: var(--night);
+  stroke: var(--night);
+  z-index: 2;
+  pointer-events: none;
+}
+.hero-copy { z-index: 3; }
+.hero-copy h1 {
+  font-size: clamp(54px, 9vw, 112px);
+  line-height: 0.88;
+  font-weight: 800;
+  color: #f6d9a0;
+  text-shadow: 0 2px 0 rgba(30, 26, 18, 0.6);
+  margin-bottom: 18px;
+}
+.hero-copy p { font-size: 17px; max-width: 46ch; color: #f1e6cc; }
+
+.floating-nav {
+  background: var(--surface);
+  border-radius: 3px;
+  border-bottom: 3px solid var(--gold);
+}
+.brand span:last-child { font-family: var(--display); font-size: 22px; font-weight: 800; letter-spacing: 0.04em; }
+.brand-badge { background: var(--olive); border-radius: 3px; }
+.nav-links a { font-family: var(--body); font-size: 14px; }
+.nav-links a:hover:not(.nav-active) { background: var(--ivory); }
+.status-chip { background: var(--ivory); color: var(--ink); }
+
+/* Seksi di atas latar sabana memakai tinta gelap, bukan putih */
+.section-head { color: var(--ink); }
+.section-head h2 { font-size: 44px; }
+.section-head p { color: var(--muted); font-size: 16px; }
+.spot-card { background: var(--surface); }
+.spot-gold { background: var(--gold); }
+.spot-bar > div { background: var(--olive); }
+.split-copy { background: var(--olive); }
+.split-copy h2 { font-size: 40px; color: #f1e6cc; }
+.split-photo img { filter: sepia(0.25) saturate(1.1); }
+.board-head h2, .kb-head h2 { font-size: 40px; }
+.kicker { color: var(--gold-dark); }
+
+/* Pemindai: kertas catatan lapangan ranger */
+#drop { background: var(--ivory); border-color: var(--muted); }
+#drop.over, #drop:hover { background: #e3cf9f; border-color: var(--olive); }
+.result-col {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(79, 90, 42, 0.08) 27px 28px),
+    #f7eed8;
+  border: 1px solid var(--line);
+}
+.label { font-size: 46px; line-height: 0.95; font-weight: 800; }
+.recognized .label { color: var(--olive); }
+.unknown .label { color: var(--gold-dark); }
+.latin { font-size: 15px; }
+.conf { background: #ddca9e; border-radius: 0; height: 8px; }
+.conf > div { background: linear-gradient(90deg, var(--olive), var(--gold)); border-radius: 0; }
+.facts-box { background: var(--surface); border: 1px solid var(--line); }
+.advice { background: var(--sage-soft); color: var(--ink); }
+.badge { background: var(--ivory); }
+.iucn-green { background: #dfe3bf; color: #3c4620; }
+.iucn-amber { background: #f3d9a1; color: #7a4a0c; }
+.iucn-red { background: #efc3aa; color: #7d2a10; }
+.danger-badge, .venom-badge { border-radius: 3px; }
+.sample-btn, .gpill { background: var(--surface); border-color: var(--line); }
+.sample-btn:hover { background: #e3cf9f; border-color: var(--olive); }
+
+.gold-diversity { background: var(--gold); }
+.div-card span { font-size: 26px; }
+.news-tag { background: var(--olive); border-radius: 2px; }
+
+:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .section-head h2, .board-head h2, .kb-head h2, .split-copy h2 { font-size: 32px; }
+  .label { font-size: 36px; }
+  .hero-horizon { height: 16%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+.hero-copy { max-width: 780px; }
+.hero-copy h1 { max-width: 12ch; }
+.hero-img { object-position: center 78%; }
+.danger-box { background: #f0d3b8; border-color: #c98a5e; color: #5a2410; border-radius: 3px; }
+.kicker { text-transform: none; letter-spacing: 0; font-size: 14px; font-style: italic; }
+.sample-btn, .gpill, .tab, button { font-family: var(--body); }
+/* Mobile: izinkan isi grid menyusut (sebelumnya halaman meluber ~16px ke kanan) */
+.page-shell > * { min-width: 0; }
+.hero-card { max-width: 100%; }

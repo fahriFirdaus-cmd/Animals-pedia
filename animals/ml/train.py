@@ -80,7 +80,7 @@ def main():
         base = next(l for l in model.layers if l.name.startswith("mobilenetv2"))
         prev = json.loads((RESULT_DIR / "history.json").read_text())
     else:
-        model, base = build_model(args.weights)
+        model, base = build_model(None if args.weights.lower() == "none" else args.weights)
 
     def callbacks():
         return [

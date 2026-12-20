@@ -19,7 +19,7 @@ api/           Cloud API FastAPI + ONNX Runtime (menyajikan web/)
 web/           Web Dashboard + Ensiklopedia Satwa interaktif (HTML/CSS/JS)
 android/       Proyek Android Studio (Kotlin + Compose + TFLite)
 benchmark/     Uji latensi API & konsistensi lintas platform
-notebooks/     train_colab.ipynb (training kustom di Google Colab GPU)
+notebooks/     FaunaScan_Training_Kompresi_Evaluasi.ipynb (training, kompresi, evaluasi & benchmark di Colab GPU)
 scripts/       download_animals.py (unduh foto iNaturalist Research Grade) & download_subset.sh
 models/        model ONNX/TFLite + labels.json + meta.json
 ```
@@ -49,6 +49,9 @@ Endpoint:
 - `GET /api/health` — status model, jumlah kelas, jumlah hama global, dan rujukan ilmiah
 
 ### B. Training ulang kustom (36 spesies satwa via iNaturalist / Colab GPU)
+Cara termudah: buka `notebooks/FaunaScan_Training_Kompresi_Evaluasi.ipynb` di Google Colab, pilih runtime **T4 GPU**, lalu *Run all* (±40–70 menit). Notebook mengunduh dataset, melatih, mengompresi, mengevaluasi, menguji konsistensi lintas platform, lalu menghasilkan `hasil_faunascan.zip` berisi angka, grafik, dan model `.tflite` untuk Android (`android_assets/`).
+
+Atau jalankan manual (catatan: `convert.py` dan `evaluate.py` menimpa `models/labels.json` & `models/meta.json` versi web/API; pulihkan dengan `git checkout -- models/labels.json models/meta.json` setelah menyalin versi kustomnya ke assets Android):
 ```bash
 python -m pip install -r requirements.txt
 python scripts/download_animals.py --max-per-class 120

@@ -82,21 +82,68 @@ _PHOTO_CACHE: dict[str, str] = {}
 _CACHE_TTL_S = 1800.0
 
 
-def fetch_taxon_photo(query: str) -> str:
-    """Mengambil URL foto satwa beresolusi sedang dari iNaturalist dengan cache memori."""
+BREED_HINT = re.compile(r"\b(dog|cat|breed|hound|terrier|spaniel|retriever|mastiff|sheepdog|pointer|setter|poodle|bulldog|collie|schnauzer|shepherd|husky|chihuahua)\b", re.I)
+TAXON_HINT = re.compile(r"\b(species|genus|family|order|subfamily|subspecies|bird|fish|ray|shark|snake|lizard|turtle|tortoise|frog|toad|salamander|newt|insect|beetle|butterfly|moth|spider|scorpion|crab|mollusc|snail|squid|octopus|jellyfish|mammal|primate|rodent|bat|whale|dolphin|deer|antelope|monkey|ape|cat|dog|bear|marsupial|amphibian|reptile|crocodil\w*|worm|ant|bee|wasp|mosquito|tick|mite|coral|eel)\b", re.I)
+
+
+def _first_taxon(q: str) -> str:
+    t = re.split(r"\s*[/,;(]\s*", q or "")[0]
+    return re.sub(r"\bspp?\.?$", "", t, flags=re.I).strip()
+
+
+def _wiki_thumb(title: str, lang: str = "en") -> tuple[str, str] | None:
+    if not title:
+        return None
+    d = _fetch_json(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}", timeout=3.0)
+    if not d or d.get("type") == "disambiguation":
+        return None
+    url = (d.get("thumbnail") or {}).get("source", "")
+    return (url, f"{d.get('title', '')} {d.get('description', '')}") if url else None
+
+
+def _inat_exact_photo(taxon: str) -> str:
+    data = _fetch_json(f"https://api.inaturalist.org/v1/taxa?q={urllib.parse.quote(taxon)}&is_active=true&per_page=10", timeout=3.5) or {}
+    want = taxon.lower()
+    results = data.get("results", [])
+    t = next((x for x in results if (x.get("name") or "").lower() == want and x.get("default_photo")), None) \
+        or next((x for x in results if (x.get("matched_term") or "").lower() == want and x.get("default_photo")), None)
+    if not t:
+        return ""
+    dp = t["default_photo"]
+    return dp.get("medium_url") or dp.get("square_url") or ""
+
+
+def fetch_taxon_photo(query: str, name: str = "") -> str:
+    """Foto yang benar-benar cocok: iNaturalist bila nama latin cocok persis, selain itu foto artikel Wikipedia.
+
+    Pencarian teks iNaturalist bersifat fuzzy (mis. 'Tinca tinca' -> ikan wrasse), jadi hasil teratas tidak dipakai mentah.
+    """
     q = (query or "").strip()
     if len(q) < 2:
         return ""
-    key = q.lower()
+    key = f"{q.lower()}|{(name or '').lower()}"
     if key in _PHOTO_CACHE:
         return _PHOTO_CACHE[key]
-    clean_q = re.sub(r"[/,;()].*", "", q).replace("spp.", "").strip() or q
-    url = f"https://api.inaturalist.org/v1/taxa?q={urllib.parse.quote(clean_q)}&taxon_id=1&per_page=1"
-    data = _fetch_json(url, timeout=3.5)
+    taxon = _first_taxon(q)
+    common = re.sub(r"\s*\(.*?\)\s*", " ", name or "").split("/")[0].strip()
     photo = ""
-    if data and data.get("results"):
-        dp = data["results"][0].get("default_photo") or {}
-        photo = dp.get("medium_url") or dp.get("square_url") or ""
+    if re.search(r"familiaris|\bcatus\b", q, re.I) and common:
+        kind = "cat" if re.search(r"catus", q, re.I) else "dog"
+        for title in (f"{common} ({kind})", common, f"{common} {kind}"):
+            w = _wiki_thumb(title)
+            if w and BREED_HINT.search(w[1]):
+                photo = w[0]
+                break
+    if not photo and taxon:
+        photo = _inat_exact_photo(taxon)
+        if not photo:
+            w = _wiki_thumb(taxon)
+            if w and (" " in taxon or TAXON_HINT.search(w[1])):
+                photo = w[0]
+    if not photo and common:
+        w = _wiki_thumb(common)
+        if w and TAXON_HINT.search(w[1]):
+            photo = w[0]
     _PHOTO_CACHE[key] = photo
     return photo
 

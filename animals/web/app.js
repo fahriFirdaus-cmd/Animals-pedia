@@ -25,7 +25,7 @@ const GROUP_ICONS = {
 };
 
 const GROUP_FALLBACK_PHOTOS = {
-  Mamalia: "/static/assets/photos/card_fox.jpg",
+  Mamalia: "/static/assets/photos/cat_orangutan.jpg",
   Unggas: "/static/assets/photos/cat_eagle.jpg",
   Reptil: "/static/assets/photos/cat_komodo.jpg",
   Amfibi: "/static/assets/photos/cat_frog.jpg",
@@ -97,7 +97,7 @@ function verifyButtonHtml(item) {
 function renderLocalCard(l, withVerify = false) {
   l = applyUserEdits(l);
   const fallback = GROUP_FALLBACK_PHOTOS[l.group] || "/static/assets/photos/hero_rhino.jpg";
-  const initialSrc = photoCache[l.latin] || fallback;
+  const initialSrc = photoCache[photoKey(l.latin, photoName(l))] || fallback;
   const statusBadge = l.is_dangerous
     ? dangerBadgeHtml(l, "kb-photo-status")
     : l.is_pest
@@ -114,7 +114,7 @@ function renderLocalCard(l, withVerify = false) {
   return `
     <article class="kb-item ${l.is_pest ? "kb-pest" : l.is_dangerous ? "kb-danger" : ""}">
       <div class="kb-photo-wrap">
-        <img class="kb-photo" src="${esc(initialSrc)}" data-taxon="${esc(l.latin)}" alt="${esc(l.name)}" loading="lazy" />
+        <img class="kb-photo" src="${esc(initialSrc)}" data-taxon="${esc(l.latin)}" data-name="${esc(photoName(l))}" alt="${esc(l.name)}" loading="lazy" />
         <span class="badge kb-photo-badge">${GROUP_ICONS[l.group] || "🐾"} ${esc(l.group)}</span>
         ${statusBadge}
       </div>
@@ -134,28 +134,38 @@ function renderLocalCard(l, withVerify = false) {
     </article>`;
 }
 
+// Kunci cache foto = nama latin + nama Inggris (ras anjing/kucing berbagi satu nama latin).
+const photoKey = (latin, name) => `${latin || ""}|${name || ""}`;
+// Nama yang dikirim ke pencari foto: untuk ras anjing/kucing pakai nama ras lengkap (nama Indonesia tanpa
+// "Anjing"/"Kucing"), karena name_en dari ImageNet sering terlalu pendek/ambigu ("Boxer", "Cairn", "Redbone").
+// (Untuk ras kucing, name_en dari ImageNet sudah tepat: "Persian cat", "Siamese cat".)
+const photoName = (item) =>
+  /familiaris/i.test(item.latin || "") && /^anjing\s+/i.test(item.name || "")
+    ? item.name.replace(/^anjing\s+/i, "")
+    : item.name_en || "";
+async function fetchSpeciesPhoto(latin, name) {
+  const key = photoKey(latin, name);
+  if (key in photoCache) return photoCache[key];
+  try {
+    const qs = new URLSearchParams({ q: latin });
+    if (name) qs.set("name", name);
+    const res = await (await fetch(`${API}/api/taxon-photo?${qs}`)).json();
+    photoCache[key] = res.url || "";
+  } catch {
+    photoCache[key] = "";
+  }
+  return photoCache[key];
+}
+
 function hydrateCardPhotos(container) {
   const imgs = [...container.querySelectorAll("img.kb-photo[data-taxon]")];
-  const queue = imgs.filter((img) => {
-    const t = img.dataset.taxon;
-    return t && !(t in photoCache);
-  });
+  const queue = imgs.filter((img) => img.dataset.taxon);
   let idx = 0;
   async function worker() {
     while (idx < queue.length) {
       const img = queue[idx++];
-      const taxon = img.dataset.taxon;
-      if (!taxon || taxon in photoCache) {
-        if (photoCache[taxon]) img.src = photoCache[taxon];
-        continue;
-      }
-      try {
-        const res = await (await fetch(`${API}/api/taxon-photo?q=${encodeURIComponent(taxon)}`)).json();
-        photoCache[taxon] = res.url || "";
-        if (res.url && img.isConnected) img.src = res.url;
-      } catch {
-        photoCache[taxon] = "";
-      }
+      const url = await fetchSpeciesPhoto(img.dataset.taxon, img.dataset.name || "");
+      if (url && img.isConnected) img.src = url;
     }
   }
   const concurrency = Math.min(4, queue.length);
@@ -1050,11 +1060,7 @@ loadStats();
     });
     // Foto asli dari iNaturalist (cache bersama ensiklopedia)
     try {
-      let url = photoCache[m.latin];
-      if (url === undefined) {
-        const res = await (await fetch(`${API}/api/taxon-photo?q=${encodeURIComponent(m.latin)}`)).json();
-        url = photoCache[m.latin] = res.url || "";
-      }
+      const url = await fetchSpeciesPhoto(m.latin, photoName({ ...e, latin: m.latin }));
       const img = card.querySelector(".map-photo");
       if (url && img && activeId === m.id) img.src = url;
     } catch { /* tetap pakai foto cadangan */ }
@@ -1263,3 +1269,11 @@ function attachResearchTools(r) {
     renderKB();
   });
 }
+
+
+// Foto statis yang subjeknya kurang jelas (mis. rubah fennec yang tak terlihat) diganti foto spesies yang benar.
+document.querySelectorAll("img[data-species-photo]").forEach(async (img) => {
+  const [latin, name] = img.dataset.speciesPhoto.split("|");
+  const url = await fetchSpeciesPhoto(latin, name || "");
+  if (url) img.src = url;
+});

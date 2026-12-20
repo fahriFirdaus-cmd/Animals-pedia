@@ -625,8 +625,8 @@ def journals(q: str = Query(..., min_length=3), limit: int = Query(5, ge=1, le=8
 
 
 @app.get("/api/taxon-photo")
-def taxon_photo(q: str = Query(..., min_length=2)):
-    return {"query": q, "url": fetch_taxon_photo(q)}
+def taxon_photo(q: str = Query(..., min_length=2), name: str = ""):
+    return {"query": q, "url": fetch_taxon_photo(q, name)}
 
 
 @app.post("/api/predict")

@@ -377,6 +377,54 @@ async function searchJournals(q, limit = 5) {
   return out;
 }
 
+// --- Foto satwa yang benar-benar cocok dengan spesiesnya ---
+// Pencarian teks iNaturalist bersifat "mirip-mirip" (mis. Tinca tinca -> ikan wrasse, Pica pica -> burung pelatuk),
+// jadi foto iNaturalist hanya dipakai bila nama latinnya cocok PERSIS; selain itu pakai foto artikel Wikipedia.
+const BREED_HINT = /\b(dog|cat|breed|hound|terrier|spaniel|retriever|mastiff|sheepdog|pointer|setter|poodle|bulldog|collie|schnauzer|shepherd|husky|chihuahua)\b/i;
+const TAXON_HINT = /\b(species|genus|family|order|subfamily|subspecies|bird|fish|ray|shark|snake|lizard|turtle|tortoise|frog|toad|salamander|newt|insect|beetle|butterfly|moth|spider|scorpion|crab|mollusc|snail|squid|octopus|jellyfish|mammal|primate|rodent|bat|whale|dolphin|deer|antelope|monkey|ape|cat|dog|bear|marsupial|amphibian|reptile|crocodil|worm|ant|bee|wasp|mosquito|tick|mite|coral|eel)\b/i;
+const firstTaxon = (q) => String(q || "").split(/\s*[/,;(]\s*/)[0].replace(/\bspp?\.?$/i, "").trim();
+const cleanCommon = (n) => String(n || "").replace(/\s*\(.*?\)\s*/g, " ").split("/")[0].trim();
+
+async function wikiThumb(title, lang = "en") {
+  if (!title) return null;
+  const d = await fetchJson(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, 3000);
+  if (!d || d.type === "disambiguation") return null;
+  const url = d.thumbnail?.source || "";
+  return url ? { url, text: `${d.title || ""} ${d.description || ""}` } : null;
+}
+
+async function inatExactPhoto(taxon) {
+  const d = await fetchJson(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(taxon)}&is_active=true&per_page=10`, 3500);
+  const want = taxon.toLowerCase();
+  const t = (d?.results || []).find((x) => (x.name || "").toLowerCase() === want && x.default_photo)
+    || (d?.results || []).find((x) => (x.matched_term || "").toLowerCase() === want && x.default_photo);
+  return t ? t.default_photo.medium_url || t.default_photo.square_url || "" : "";
+}
+
+async function resolveTaxonPhoto(latin, name) {
+  const taxon = firstTaxon(latin);
+  const common = cleanCommon(name);
+  // Ras hewan peliharaan berbagi satu nama latin -> pakai artikel ras masing-masing
+  if (/familiaris|\bcatus\b/i.test(latin) && common) {
+    const kind = /catus/i.test(latin) ? "cat" : "dog";
+    for (const title of [`${common} (${kind})`, common, `${common} ${kind}`]) {
+      const w = await wikiThumb(title);
+      if (w && BREED_HINT.test(w.text)) return { url: w.url, source: "wikipedia-breed" };
+    }
+  }
+  if (taxon) {
+    const url = await inatExactPhoto(taxon);
+    if (url) return { url, source: "inaturalist" };
+    const w = await wikiThumb(taxon);
+    if (w && (taxon.includes(" ") || TAXON_HINT.test(w.text))) return { url: w.url, source: "wikipedia" };
+  }
+  if (common) {
+    const w = await wikiThumb(common);
+    if (w && TAXON_HINT.test(w.text)) return { url: w.url, source: "wikipedia" };
+  }
+  return { url: "", source: "none" };
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return jsonResp(204, {});
 
@@ -448,15 +496,13 @@ exports.handler = async (event) => {
 
   if (path.endsWith("/taxon-photo")) {
     const q = (qs.q || "").trim();
+    const name = (qs.name || "").trim();
     if (q.length < 2) return jsonResp(200, { query: q, url: "" });
-    const key = q.toLowerCase();
-    if (photoCache.has(key)) return jsonResp(200, { query: q, url: photoCache.get(key) });
-    const cleanQ = q.replace(/[/,;()].*/, "").replace(/spp\./g, "").trim() || q;
-    const data = await fetchJson(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(cleanQ)}&taxon_id=1&per_page=1`, 3500);
-    const dp = data?.results?.[0]?.default_photo || {};
-    const url = dp.medium_url || dp.square_url || "";
-    photoCache.set(key, url);
-    return jsonResp(200, { query: q, url });
+    const key = `${q.toLowerCase()}|${name.toLowerCase()}`;
+    if (photoCache.has(key)) return jsonResp(200, { query: q, ...photoCache.get(key) });
+    const found = await resolveTaxonPhoto(q, name);
+    photoCache.set(key, found);
+    return jsonResp(200, { query: q, ...found });
   }
 
   if (path.endsWith("/verify") && event.httpMethod === "POST") {

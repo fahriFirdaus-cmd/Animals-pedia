@@ -377,7 +377,9 @@ async function classifyInBrowser(imgEl, filename, t0) {
   const groupTotals = {};
   for (const m of matched) groupTotals[m.entry.group] = (groupTotals[m.entry.group] || 0) + m.prob;
   const [suspGroup, suspProb] = Object.entries(groupTotals).sort((a, b) => b[1] - a[1])[0] || ["-", 0];
-  const isAnimal = animalMass >= 0.3;
+  // MobileNet sering ragu pada foto satwa liar (pose/sudut tak biasa), jadi ambang "hewan" dibuat longgar.
+  // Label "Bukan Hewan" dihindari: lebih aman menyebut "Belum Dikenali" daripada menyangkal foto hewan.
+  const isAnimal = animalMass >= 0.12;
 
   const hint = queryFromFilename(filename);
   const auto = { triggered: true, filename_query: hint, local_results: [], external_results: [] };
@@ -393,8 +395,8 @@ async function classifyInBrowser(imgEl, filename, t0) {
     scan_id: scanId,
     verified_match: false,
     class_id: "unknown",
-    label: isAnimal ? "Hewan Belum Dikenali" : "Bukan Hewan / Tidak Dikenali",
-    name_en: isAnimal ? "Unidentified Animal" : "Unknown / Non-Animal",
+    label: isAnimal ? "Hewan Belum Dikenali" : "Belum Dikenali",
+    name_en: isAnimal ? "Unidentified Animal" : "Unidentified (mungkin bukan hewan)",
     group: isAnimal ? suspGroup : "-",
     suspected_group: isAnimal ? suspGroup : "-",
     suspected_group_conf: animalMass > 0 ? suspProb / animalMass : 0,

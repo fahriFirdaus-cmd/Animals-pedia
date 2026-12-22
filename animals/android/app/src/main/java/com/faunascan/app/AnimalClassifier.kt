@@ -37,6 +37,10 @@ data class Prediction(
     val top3: List<Triple<String, String, Float>>,
     val preprocessMs: Double,
     val inferenceMs: Double,
+    /** Ambang keyakinan dari meta.json (model kustom: 0,43 hasil kalibrasi). */
+    val threshold: Float = 0.5f,
+    /** true bila memakai model kustom FaunaScan (36 spesies), false bila model ImageNet 398 kelas. */
+    val customModel: Boolean = false,
 )
 
 /**
@@ -201,8 +205,13 @@ class AnimalClassifier(context: Context) : AutoCloseable {
             top3 = order.take(3).map { Triple(labels[it].name, labels[it].group, animalProbs[it]) },
             preprocessMs = (t1 - t0) / 1e6,
             inferenceMs = (t2 - t1) / 1e6,
+            threshold = threshold,
+            customModel = isCustomModel,
         )
     }
+
+    /** true bila assets/meta.json menunjuk model kustom FaunaScan (bukan ImageNet 398 kelas). */
+    val isCustomModel: Boolean get() = mode != "imagenet_animal_398"
 
     override fun close() = interpreter.close()
 

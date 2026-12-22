@@ -58,6 +58,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Deteksi emulator Android Studio (untuk alamat bawaan Cloud API). */
+fun isEmulator(): Boolean =
+    android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.HARDWARE.contains("ranchu") ||
+        android.os.Build.HARDWARE.contains("goldfish") || android.os.Build.MODEL.contains("sdk_gphone")
+
+/** Pesan yang jelas bila Cloud API tidak bisa dihubungi. */
+fun apiErrorText(apiUrl: String, e: Throwable): String =
+    if (e is java.net.ConnectException || e is java.net.SocketTimeoutException || e.message.orEmpty().contains("connect", true)) {
+        "Cloud API tidak terhubung di $apiUrl. Jalankan server di laptop (uvicorn ... --host 0.0.0.0 --port 8000); " +
+            "dari emulator pakai http://10.0.2.2:8000, dari HP pakai IP laptop."
+    } else {
+        "Gagal: ${e.message}"
+    }
+
 /** Decode gambar dari Uri dengan subsampling agar hemat memori. */
 fun decodeBitmap(context: Context, uri: Uri, target: Int = 512): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -74,7 +88,8 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
     val scope = rememberCoroutineScope()
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var result by remember { mutableStateOf<Prediction?>(null) }
-    var apiUrl by remember { mutableStateOf("http://192.168.1.10:8000") }
+    // Emulator Android menjangkau laptop lewat 10.0.2.2; HP asli memakai IP laptop di jaringan Wi-Fi yang sama.
+    var apiUrl by remember { mutableStateOf(if (isEmulator()) "http://10.0.2.2:8000" else "http://192.168.1.10:8000") }
     var apiResult by remember { mutableStateOf<String?>(null) }
     var lastScanId by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -104,7 +119,8 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
     ) {
         Text("🦁 FaunaScan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Identifikasi satwa (Mamalia, Unggas, Reptil, Amfibi, Ikan, Invertebrata) secara offline · ${classifier.labels.size} kelas",
+            "Identifikasi satwa (Mamalia, Unggas, Reptil, Amfibi, Ikan, Invertebrata) secara offline · " +
+                if (classifier.isCustomModel) "model FaunaScan INT8, ${classifier.labels.size} spesies" else "${classifier.labels.size} kelas",
             color = Color.Gray,
         )
 
@@ -152,7 +168,7 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
                                         (if (same) "✅ Sama dengan hasil on-device" else "⚠️ Berbeda dengan hasil on-device") +
                                         autoLine
                                 },
-                                onFailure = { e -> "Gagal: ${e.message}" },
+                                onFailure = { e -> apiErrorText(apiUrl, e) },
                             )
                         }
                     }
@@ -188,12 +204,18 @@ fun UnknownContent(r: Prediction, apiUrl: String, context: Context, lastScanId: 
     }
 
     Text(
-        "Bukan Hewan / Tidak Dikenali",
+        if (r.customModel) "Belum Dikenali" else "Bukan Hewan / Tidak Dikenali",
         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Amber,
     )
     Text(
-        "Keyakinan ${"%.1f".format(r.confidence * 100)}% (skor domain satwa ${"%.1f".format(r.animalMass * 100)}%). " +
-            "Gunakan pencarian otomatis di bawah untuk mencari di iNaturalist, NatGeo & Jurnal."
+        if (r.customModel) {
+            "Keyakinan ${"%.1f".format(r.confidence * 100)}% di bawah ambang ${"%.0f".format(r.threshold * 100)}%. " +
+                "Model FaunaScan hanya mengenal 36 spesies; foto ini mungkin bukan salah satunya atau kurang jelas. " +
+                "Gunakan pencarian di bawah untuk mencari di iNaturalist, NatGeo & Jurnal."
+        } else {
+            "Keyakinan ${"%.1f".format(r.confidence * 100)}% (skor domain satwa ${"%.1f".format(r.animalMass * 100)}%). " +
+                "Gunakan pencarian otomatis di bawah untuk mencari di iNaturalist, NatGeo & Jurnal."
+        }
     )
     OutlinedTextField(
         searchQuery, { searchQuery = it }, label = { Text("Cari nama satwa") }, singleLine = true,
@@ -227,7 +249,7 @@ fun UnknownContent(r: Prediction, apiUrl: String, context: Context, lastScanId: 
                         onScanId(v.scanId)
                         searchStatus = "✅ Terverifikasi sebagai ${v.label} (${v.group})"
                     },
-                    onFailure = { e -> searchStatus = "Gagal verifikasi: ${e.message}" },
+                    onFailure = { e -> searchStatus = apiErrorText(apiUrl, e) },
                 )
             }
         }, Modifier.weight(1f)) { Text("✅ Verifikasi") }
@@ -255,7 +277,7 @@ fun UnknownContent(r: Prediction, apiUrl: String, context: Context, lastScanId: 
                                 onScanId(v.scanId)
                                 searchStatus = "✅ Terverifikasi sebagai ${v.label} (${v.group})"
                             },
-                            onFailure = { e -> searchStatus = "Gagal verifikasi: ${e.message}" },
+                            onFailure = { e -> searchStatus = apiErrorText(apiUrl, e) },
                         )
                     }
                 }) { Text("✅ Verifikasi Hewan Ini") }
@@ -275,7 +297,10 @@ fun RecognizedContent(r: Prediction) {
     Text(r.label.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Teal)
     Text("${r.label.latin} · ${r.label.nameEn}", fontStyle = FontStyle.Italic, color = Color.Gray)
     LinearProgressIndicator(progress = { r.confidence }, modifier = Modifier.fillMaxWidth())
-    Text("Keyakinan ${"%.1f".format(r.confidence * 100)}% · Domain satwa ${"%.1f".format(r.animalMass * 100)}%")
+    Text(
+        if (r.customModel) "Keyakinan ${"%.1f".format(r.confidence * 100)}% · Ambang ${"%.0f".format(r.threshold * 100)}%"
+        else "Keyakinan ${"%.1f".format(r.confidence * 100)}% · Domain satwa ${"%.1f".format(r.animalMass * 100)}%"
+    )
     if (r.confidence < 0.55f) Text("⚠️ Keyakinan moderat – usahakan foto satwa lebih dekat & fokus.", color = Amber)
 
     Box(Modifier.fillMaxWidth().background(Color(0xFFF8FBFA), RoundedCornerShape(8.dp)).padding(10.dp)) {

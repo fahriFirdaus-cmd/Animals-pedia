@@ -1,0 +1,6 @@
+,Keras FP32 (referensi),Android – TFLite INT8,Android – TFLite FP32,Server – ONNX INT8,Server – ONNX FP32
+Keras FP32 (referensi),100.0,95.2,100.0,90.15,100.0
+Android – TFLite INT8,95.2,100.0,95.2,91.67,95.2
+Android – TFLite FP32,100.0,95.2,100.0,90.15,100.0
+Server – ONNX INT8,90.15,91.67,90.15,100.0,90.15
+Server – ONNX FP32,100.0,95.2,100.0,90.15,100.0

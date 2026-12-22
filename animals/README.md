@@ -63,7 +63,7 @@ python evaluate.py
 ```
 
 ### C. Aplikasi Android
-1. `labels.json` dan `meta.json` sudah ada di `android/app/src/main/assets/`. File model `faunascan_imagenet.tflite` **tidak ikut di Git** (di-*ignore*), jadi jalankan dulu `python scripts/download_models.py` — skrip ini otomatis menyalinnya ke folder assets.
+1. Model kustom hasil training kelompok sudah terpasang di `android/app/src/main/assets/`: `faunascan_int8.tflite` (MobileNetV2 fine-tuned 36 spesies, kuantisasi INT8, 2,8 MB), `labels.json`, dan `meta.json` (mode `custom_faunascan`, ambang 0,43). Hasil evaluasinya ada di `docs/results/` dan `docs/figures/`. Untuk kembali ke model ImageNet 398 kelas, jalankan `python scripts/download_models.py` lalu kembalikan `labels.json`/`meta.json` dari riwayat Git.
 2. Buka folder `android/` di **Android Studio**, tunggu Gradle sync, lalu *Run*.
 3. Fitur **"Kirim ke API"**: jalankan Cloud API di laptop lalu isi URL `http://<IP-laptop>:8000` (emulator: `http://10.0.2.2:8000`).
 

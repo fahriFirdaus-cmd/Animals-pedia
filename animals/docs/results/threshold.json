@@ -1,0 +1,82 @@
+{
+  "threshold": 0.43,
+  "test_coverage_pct": 85.86,
+  "accuracy_on_accepted": 0.9294,
+  "wrong_rejected_pct": 61.29,
+  "correct_rejected_pct": 5.39,
+  "ood_rejected": "7/12",
+  "ood_detail": [
+    {
+      "image": "astronaut",
+      "pred": "Hiu Martil",
+      "conf": 0.2812,
+      "rejected": true
+    },
+    {
+      "image": "coffee",
+      "pred": "Katak Pohon",
+      "conf": 0.0742,
+      "rejected": true
+    },
+    {
+      "image": "rocket",
+      "pred": "Harimau",
+      "conf": 0.0977,
+      "rejected": true
+    },
+    {
+      "image": "camera",
+      "pred": "Capung",
+      "conf": 0.5391,
+      "rejected": false
+    },
+    {
+      "image": "hubble_deep_field",
+      "pred": "Ikan Lepu Ayam (Lionfish)",
+      "conf": 0.2695,
+      "rejected": true
+    },
+    {
+      "image": "immunohistochemistry",
+      "pred": "Ikan Lepu Ayam (Lionfish)",
+      "conf": 0.5469,
+      "rejected": false
+    },
+    {
+      "image": "retina",
+      "pred": "Ubur-ubur",
+      "conf": 0.9766,
+      "rejected": false
+    },
+    {
+      "image": "colorwheel",
+      "pred": "Ubur-ubur",
+      "conf": 0.6758,
+      "rejected": false
+    },
+    {
+      "image": "page",
+      "pred": "Hiu Putih Besar",
+      "conf": 0.1367,
+      "rejected": true
+    },
+    {
+      "image": "brick",
+      "pred": "Elang Botak / Elang Laut",
+      "conf": 0.2969,
+      "rejected": true
+    },
+    {
+      "image": "grass",
+      "pred": "Bunglon",
+      "conf": 0.1523,
+      "rejected": true
+    },
+    {
+      "image": "gravel",
+      "pred": "Kupu-kupu Monarch",
+      "conf": 0.668,
+      "rejected": false
+    }
+  ]
+}

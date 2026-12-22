@@ -7,6 +7,7 @@ models/verified_fauna.npz
 models/*.onnx
 models/*.tflite
 android/app/src/main/assets/*.tflite
+!android/app/src/main/assets/faunascan_int8.tflite
 docs/results/test_cache.npz
 android/.gradle/
 android/build/

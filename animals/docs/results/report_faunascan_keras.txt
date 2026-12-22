@@ -1,0 +1,42 @@
+                             precision    recall  f1-score   support
+
+                    Axolotl     1.0000    0.9091    0.9524        22
+        Katak Panah Beracun     0.9167    1.0000    0.9565        22
+                Katak Pohon     0.7826    0.8182    0.8000        22
+     Katak Lembu (Bullfrog)     0.6842    0.5909    0.6341        22
+Katak Pohon Hijau Australia     0.9091    0.9091    0.9091        22
+             Salamander Api     0.9412    0.7273    0.8205        22
+     Ikan Badut (Clownfish)     0.9167    1.0000    0.9565        22
+            Hiu Putih Besar     0.6957    0.7273    0.7111        22
+           Ikan Pari Sengat     0.8333    0.9091    0.8696        22
+                  Kuda Laut     0.8800    1.0000    0.9362        22
+  Ikan Lepu Ayam (Lionfish)     0.8750    0.9545    0.9130        22
+                 Hiu Martil     0.7778    0.6364    0.7000        22
+                 Lebah Madu     0.9375    0.6818    0.7895        22
+                     Capung     0.8261    0.8636    0.8444        22
+                  Ubur-ubur     0.6552    0.8636    0.7451        22
+          Kupu-kupu Monarch     0.7826    0.8182    0.8000        22
+                     Gurita     0.8095    0.7727    0.7907        22
+               Kalajengking     1.0000    0.8636    0.9268        22
+                    Cheetah     1.0000    0.9545    0.9767        22
+              Panda Raksasa     0.9091    0.9091    0.9091        22
+       Gajah Asia / Sumatra     0.8750    0.9545    0.9130        22
+                      Singa     0.9565    1.0000    0.9778        22
+                    Harimau     0.9167    1.0000    0.9565        22
+                  Orangutan     1.0000    0.9545    0.9767        22
+           Aligator Amerika     0.7143    0.9091    0.8000        22
+                    Bunglon     0.7619    0.7273    0.7442        22
+                Penyu Hijau     0.8261    0.8636    0.8444        22
+               Iguana Hijau     0.7826    0.8182    0.8000        22
+                 Ular Kobra     0.8500    0.7727    0.8095        22
+                     Komodo     1.0000    0.8182    0.9000        22
+  Burung Rangkong / Enggang     1.0000    0.8636    0.9268        22
+      Kakatua Jambul Kuning     0.8636    0.8636    0.8636        22
+   Elang Botak / Elang Laut     0.8750    0.9545    0.9130        22
+               Burung Merak     0.8636    0.8636    0.8636        22
+                   Flamingo     0.9091    0.9091    0.9091        22
+                Burung Unta     0.9048    0.8636    0.8837        22
+
+                   accuracy                         0.8624       792
+                  macro avg     0.8675    0.8624    0.8618       792
+               weighted avg     0.8675    0.8624    0.8618       792

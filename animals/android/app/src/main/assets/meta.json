@@ -1,21 +1,13 @@
 {
   "app": "FaunaScan",
-  "mode": "imagenet_animal_398",
-  "model_onnx": "faunascan_imagenet_fp32.onnx",
-  "model_tflite": "faunascan_imagenet.tflite",
-  "input_layout": "NCHW",
-  "preprocess": "imagenet",
-  "num_total_outputs": 1000,
-  "num_animal_classes": 398,
-  "animal_max_index": 397,
-  "threshold": 0.2,
-  "min_animal_mass": 0.3,
-  "img_size": 224,
-  "references": [
-    "Stevens et al. (2024). BioCLIP: A Vision Foundation Model for the Tree of Life. CVPR (Oral & Best Student Paper).",
-    "Van Horn et al. (2018). The iNaturalist Species Classification and Detection Dataset. CVPR.",
-    "Swanson et al. (2015). Snapshot Serengeti: 40 mammalian species in an African savanna. Scientific Data (Nature), 2, 150026.",
-    "IUCN Red List of Threatened Species; Catalogue of Life (COL); Animal Diversity Web (ADW).",
-    "National Geographic Animals: Vertebrates (Mammals, Birds, Reptiles, Amphibians, Fish) & Invertebrates."
-  ]
+  "mode": "custom_faunascan",
+  "model_onnx": "faunascan_int8.onnx",
+  "model_tflite": "faunascan_int8.tflite",
+  "input_layout": "NHWC",
+  "preprocess": "raw255",
+  "num_total_outputs": 36,
+  "num_animal_classes": 36,
+  "animal_max_index": 35,
+  "threshold": 0.43,
+  "img_size": 224
 }

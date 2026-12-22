@@ -1,0 +1,7 @@
+varian,file,ukuran_MB,rasio_vs_FP32,pengurangan_%
+"Keras (.keras, termasuk optimizer)",faunascan.keras,25.65,,
+TFLite FP32,faunascan_fp32.tflite,9.09,1.0,0.0
+TFLite FP16,faunascan_fp16.tflite,4.63,1.96,49.1
+TFLite INT8,faunascan_int8.tflite,2.79,3.26,69.3
+ONNX FP32,faunascan_fp32.onnx,9.1,1.0,0.0
+ONNX INT8,faunascan_int8.onnx,2.71,3.36,70.2

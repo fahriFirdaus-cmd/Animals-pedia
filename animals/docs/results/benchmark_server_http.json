@@ -1,0 +1,10 @@
+{
+  "jumlah_gambar": 300,
+  "akurasi_server": 0.8367,
+  "sama_dengan_android_tflite_%": 93.33,
+  "inferensi_server_rata2_ms": 10.5,
+  "praproses_server_rata2_ms": 6.0,
+  "roundtrip_rata2_ms": 19.86,
+  "roundtrip_p95_ms": 38.77,
+  "throughput_req_per_detik_4_klien": 59.24
+}

@@ -5,10 +5,14 @@ Sistem pengenalan dan analisis satwa berbasis AI multi-platform yang mencakup **
 
 Setiap prediksi dilengkapi nama spesies Indonesia & ilmiah, status konservasi **IUCN Red List**, habitat, diet, fakta biologi dari **National Geographic** & **jurnal zoologi**, serta penolakan otomatis untuk gambar non-hewan (**"Bukan Hewan / Tidak Dikenali"**).
 
-| Platform | Teknologi | Model Bawaan (Siap Pakai) | Model Kustom (Opsional Retraining) |
+Keempat platform memakai **model yang sama**, yaitu model FaunaScan hasil training kelompok: MobileNetV2 fine-tuned untuk 36 spesies, dikuantisasi INT8 (akurasi uji 84,34% untuk TFLite INT8; detail di `docs/results/`). MobileNetV2 ImageNet 398 kelas tetap tersedia sebagai pilihan kedua.
+
+| Platform | Teknologi | Model | Lokasi inferensi |
 |---|---|---|---|
-| 📱 Aplikasi Android (offline) | Kotlin, Jetpack Compose, TensorFlow Lite | `faunascan_imagenet.tflite` (398 kelas satwa) | `faunascan_int8.tflite` (36 spesies) |
-| 🌐 Web Dashboard + Cloud API | FastAPI, ONNX Runtime, HTML/CSS/JS | `faunascan_imagenet_fp32.onnx` (13,96 MB) | `faunascan_int8.onnx` |
+| 📱 Aplikasi Android | Kotlin, Jetpack Compose, TensorFlow Lite | `faunascan_int8.tflite` (2,8 MB) | Di HP, offline |
+| ☁️ Cloud API | FastAPI, ONNX Runtime | `models/custom/faunascan_int8.onnx` (2,7 MB) | Di server |
+| 💻 Desktop Terminal (CLI) | Python, ONNX Runtime | `models/custom/faunascan_int8.onnx` | Di laptop, offline (atau lewat Cloud API) |
+| 🌐 Web Dashboard | HTML/CSS/JS, onnxruntime-web, Netlify | `web/models/custom/faunascan_int8.onnx` | Di browser pengguna |
 
 ## Struktur repositori
 
@@ -21,28 +25,39 @@ android/       Proyek Android Studio (Kotlin + Compose + TFLite)
 benchmark/     Uji latensi API & konsistensi lintas platform
 notebooks/     FaunaScan_Training_Kompresi_Evaluasi.ipynb (training, kompresi, evaluasi & benchmark di Colab GPU)
 scripts/       download_animals.py (unduh foto iNaturalist Research Grade) & download_subset.sh
-models/        model ONNX/TFLite + labels.json + meta.json
+models/        model ONNX/TFLite + labels.json + meta.json; models/custom/ = model kustom INT8 36 spesies
+cli/           faunascan_cli.py (aplikasi terminal: identifikasi foto dari command line)
 ```
 
 ## Cara menjalankan
 
 ### A. Langsung jalankan Web Dashboard & Cloud API (lokal)
 ```bash
-python scripts/download_models.py   # unduh BioCLIP-2 & MobileNetV2 ONNX/TFLite
+python scripts/download_models.py   # unduh MobileNetV2 ImageNet (model kustom INT8 sudah ada di models/custom/)
 python -m pip install fastapi "uvicorn[standard]" python-multipart onnxruntime pillow numpy
 python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 Buka **http://localhost:8000**. Dokumentasi API interaktif: **http://localhost:8000/docs**.
 
+### A1. Aplikasi terminal (Desktop Terminal / CLI)
+Tidak perlu server; cukup Python dengan `onnxruntime`, `pillow`, `numpy` (dan `requests` untuk mode `--api`).
+```bash
+python -m pip install onnxruntime pillow numpy requests
+python cli/faunascan_cli.py foto_harimau.jpg            # offline, model di laptop
+python cli/faunascan_cli.py folder_foto/ --top 5        # semua foto dalam folder
+python cli/faunascan_cli.py foto.jpg --api http://localhost:8000   # lewat Cloud API
+python cli/faunascan_cli.py foto.jpg --json             # keluaran JSON
+```
+
 ### A2. Deploy ke Netlify
 Proyek sudah dilengkapi [netlify.toml](../netlify.toml) dan Netlify Serverless Function di `netlify/functions/api.js`:
 - **Publish directory:** `animals/web`
 - **Functions directory:** `netlify/functions`
-- Mode otomatis di Netlify menjalankan **DeepSearch 4 sumber**, **Ensiklopedia 484 spesies (termasuk 31 berbisa & 43 hama global)**, **Verifikasi Satwa**, dan **Browser AI (TensorFlow.js MobileNetV2)** tanpa perlu server Python terpisah.
+- Mode otomatis di Netlify menjalankan **DeepSearch 4 sumber**, **Ensiklopedia 484 spesies (termasuk 31 berbisa & 43 hama global)**, **Verifikasi Satwa**, dan **Browser AI**: model FaunaScan INT8 dijalankan di browser dengan onnxruntime-web (atau MobileNetV2 ImageNet via TensorFlow.js bila dipilih), tanpa perlu server Python terpisah.
 - *(Opsional)* Untuk memakai **BioCLIP-2** penuh di Netlify, isi Environment Variable `FAUNASCAN_BACKEND_URL` di Netlify dengan URL server FastAPI Anda.
 
 Endpoint:
-- `POST /api/predict` (multipart `file`) — identifikasi spesies + profil taksonomi, IUCN, habitat, diet, fakta NatGeo/jurnal, serta `auto_search` otomatis bila belum dikenali
+- `POST /api/predict?model=custom` (multipart `file`) — identifikasi dengan model FaunaScan INT8 (bawaan); `?model=imagenet` untuk MobileNetV2 398 kelas. Hasil berisi spesies + profil taksonomi, IUCN, habitat, diet, fakta NatGeo/jurnal, serta `auto_search` otomatis bila belum dikenali
 - `GET /api/deepsearch?q=wereng` — DeepSearch paralel lintas Basis Lokal (484 entri termasuk 43 hewan hama/invasif lintas negara), iNaturalist Animalia, Wikipedia ID/EN & GBIF
 - `GET /api/labels?group=Invertebrata&pest_only=true&country=Indonesia` — jelajah/filter ensiklopedia satwa & hama global
 - `GET /api/stats` — statistik pemindaian sesi

@@ -1,4 +1,4 @@
-// FaunaScan Web Dashboard – Mendukung Local BioCLIP-2 (FastAPI) & Netlify Serverless + Browser AI
+// FaunaScan Web Dashboard – Model FaunaScan INT8 (onnxruntime-web / FastAPI) + MobileNetV2 ImageNet (TF.js) + Netlify Serverless
 const $ = (id) => document.getElementById(id);
 let API = (localStorage.getItem("faunascan_remote_api") || "").replace(/\/$/, "");
 let SERVER_MODE = "unknown";
@@ -9,6 +9,7 @@ let pestOnly = false;
 let kbTimer = null;
 let currentScanId = null;
 let tfMobileNetPromise = null;
+let customModelPromise = null;
 const photoCache = {};
 const localHistory = JSON.parse(localStorage.getItem("faunascan_history") || "[]");
 
@@ -217,6 +218,94 @@ async function getBrowserMobileNet() {
     })();
   }
   return tfMobileNetPromise;
+}
+
+// --- Model FaunaScan (hasil training kelompok): ONNX INT8 yang sama dengan Cloud API, CLI, dan Android ---
+const ORT_VERSION = "1.22.0";
+const CUSTOM_MODEL_URL = "/static/models/custom";
+
+function selectedModel() {
+  const el = document.querySelector('input[name="model"]:checked');
+  return el ? el.value : "custom";
+}
+
+async function getCustomModel() {
+  if (!customModelPromise) {
+    customModelPromise = (async () => {
+      await loadExternalScript(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/ort.min.js`);
+      window.ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+      window.ort.env.wasm.numThreads = 1;
+      return window.FaunaScanModel.load(window.ort, CUSTOM_MODEL_URL);
+    })().catch((err) => {
+      customModelPromise = null; // izinkan mencoba lagi
+      throw err;
+    });
+  }
+  return customModelPromise;
+}
+
+async function classifyCustomInBrowser(imgEl, filename, t0) {
+  const model = await getCustomModel();
+  if (imgEl.decode) await imgEl.decode().catch(() => {});
+  const r = await model.predictImage(imgEl, 3);
+  const scanId = `custom_${Date.now()}`;
+  const toTop = (t) => ({
+    label: t.label.name, group: t.label.group, latin: t.label.latin, iucn: t.label.iucn, confidence: t.confidence,
+  });
+  const top3 = r.top.map(toTop);
+  const timing = {
+    preprocess_ms: Math.round(r.preprocess_ms),
+    inference_ms: Math.round(r.inference_ms),
+    total_ms: Math.round(performance.now() - t0),
+    threshold: r.threshold,
+    model: "custom",
+    model_label: `Model FaunaScan INT8 (${(model.modelBytes / 1e6).toFixed(2)} MB) di browser`,
+  };
+  if (r.recognized) {
+    // Atribut bahaya/hama diambil dari ensiklopedia bila spesies yang sama ada di sana.
+    const cat = allLabels.find((l) => normName(l.latin) === normName(r.label.latin)) || {};
+    return browserResultFromItem({ ...cat, ...r.label, name_en: cat.name_en || r.label.name }, {
+      scan_id: scanId,
+      sources: `${r.label.sources || "National Geographic"} (Model FaunaScan, browser)`,
+      animal_mass: 1,
+      confidence: r.confidence,
+      top3,
+      ...timing,
+    });
+  }
+  const hint = queryFromFilename(filename);
+  const auto = { triggered: true, filename_query: hint, local_results: [], external_results: [] };
+  try {
+    if (hint.length >= 3) {
+      const ds = await (await fetch(`${API}/api/deepsearch?q=${encodeURIComponent(hint)}&limit=4`)).json();
+      auto.local_results = ds.local || [];
+      auto.external_results = ds.external || [];
+    }
+  } catch { /* abaikan */ }
+  return {
+    scan_id: scanId,
+    verified_match: false,
+    class_id: "unknown",
+    label: "Belum Dikenali",
+    name_en: "Not recognized",
+    group: "-",
+    suspected_group: r.label.group,
+    suspected_group_conf: r.confidence,
+    class_latin: "-",
+    latin: "-",
+    iucn: "-",
+    is_pest: false,
+    is_dangerous: false,
+    is_venomous: false,
+    fact: `Keyakinan model ${(r.confidence * 100).toFixed(1)}% di bawah ambang ${(r.threshold * 100).toFixed(0)}%. Dugaan terdekat: ${r.label.name} (${r.label.latin}). Model ini hanya mengenal 36 spesies; coba model MobileNetV2 ImageNet atau DeepSearch.`,
+    advice: "Ketik nama hewan yang benar lalu klik Verifikasi, atau pilih model MobileNetV2 ImageNet (398 kelas) dan analisis ulang.",
+    recognized: false,
+    animal_mass: 1,
+    confidence: r.confidence,
+    top3,
+    auto_search: auto,
+    ...timing,
+  };
 }
 
 // Hanya pencocokan persis (nama dinormalisasi). Pencocokan substring sebelumnya membuat benda
@@ -498,7 +587,7 @@ async function loadInfo() {
     SERVER_MODE = h.mode || "unknown";
     const verCount = h.verified_count || (SERVER_MODE === "netlify_serverless" ? loadVerifiedBrowser().length : 0);
     const ver = verCount ? ` · ${verCount} terverifikasi` : "";
-    const tag = SERVER_MODE === "netlify_serverless" ? "Netlify AI" : "BioCLIP-2";
+    const tag = h.custom_model ? "Model FaunaScan INT8 (server)" : SERVER_MODE === "netlify_serverless" ? "Model FaunaScan INT8 (browser)" : "MobileNetV2";
     $("model-info").textContent = `${tag} · ${h.encyclopedia_total || h.classes} satwa (${h.venomous_count || 0} berbisa · ${h.pest_count || 0} hama${ver})`;
     if ($("spot-danger-count") && h.dangerous_count) {
       $("spot-danger-count").textContent = `${h.venomous_count || 0} berbisa · ${h.dangerous_count} berbahaya`;
@@ -752,7 +841,7 @@ async function analyzeSelected() {
     let r = null;
     if (SERVER_MODE !== "static_only") {
       try {
-        const res = await fetch(`${API}/api/predict`, { method: "POST", body: fd });
+        const res = await fetch(`${API}/api/predict?model=${selectedModel()}`, { method: "POST", body: fd });
         if (res.ok) {
           const data = await res.json();
           if (data.mode !== "browser_tfjs") r = data;
@@ -761,7 +850,9 @@ async function analyzeSelected() {
     }
     if (!r) {
       $("btn").textContent = "Memuat model Browser AI…";
-      r = await classifyInBrowser($("preview"), selected.name, t0);
+      r = selectedModel() === "custom"
+        ? await classifyCustomInBrowser($("preview"), selected.name, t0)
+        : await classifyInBrowser($("preview"), selected.name, t0);
       recordLocalStat(r, selected.name);
     }
     currentScanId = r.scan_id || null;
@@ -841,6 +932,13 @@ function renderAutoSearchSection(r) {
     </div>`;
 }
 
+function modelLabel(r) {
+  if (r.model_label) return r.model_label;
+  if (r.model === "custom") return `Model FaunaScan INT8 (${r.model_name || "server"})`;
+  if (r.model === "imagenet") return "MobileNetV2 ImageNet (server)";
+  return "MobileNetV2 ImageNet di browser";
+}
+
 function renderResult(r, roundTrip) {
   if (r.recognized) r = applyUserEdits(r);
   const pct = (v) => (v * 100).toFixed(1) + "%";
@@ -849,7 +947,7 @@ function renderResult(r, roundTrip) {
       ? ` Kemungkinan kelompok: <b>${GROUP_ICONS[r.suspected_group] || "🐾"} ${esc(r.suspected_group)} (${pct(r.suspected_group_conf || 0)})</b>.`
       : "";
   const lowConf = !r.recognized
-    ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>).${groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
+    ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}${r.model === "custom" ? ` di bawah ambang ${pct(r.threshold || 0)}` : `, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>`}).${r.model === "custom" ? " Model FaunaScan hanya mengenal 36 spesies; coba juga model MobileNetV2 ImageNet." : groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
     : r.verified_match
     ? `<p class="verified-note">✅ Teridentifikasi melalui <b>Verifikasi Pengguna &amp; Memori Visual</b>.</p>`
     : r.confidence < 0.55
@@ -867,7 +965,7 @@ function renderResult(r, roundTrip) {
     <div class="label">${esc(r.label)}</div>
     <div class="latin">${esc(r.latin)} ${r.name_en && r.name_en !== r.label ? `· ${esc(r.name_en)}` : ""} · ${esc(r.iucn)}</div>
     <div class="conf"><div style="width:${Math.min(100, r.confidence * 100).toFixed(1)}%"></div></div>
-    <div class="muted">Keyakinan spesies: <b>${pct(r.confidence)}</b> · Skor domain fauna: <b>${pct(r.animal_mass || 0)}</b></div>
+    <div class="muted">Keyakinan spesies: <b>${pct(r.confidence)}</b>${r.model === "custom" ? ` · Ambang: <b>${pct(r.threshold || 0)}</b>` : ` · Skor domain fauna: <b>${pct(r.animal_mass || 0)}</b>`}</div>
     ${lowConf}
     ${
       r.recognized && r.is_dangerous
@@ -901,8 +999,8 @@ function renderResult(r, roundTrip) {
     <div class="top3"><b style="font-size:13px">Top-3 kandidat satwa</b>
       ${r.top3.map((t) => `<div><span>${GROUP_ICONS[t.group] || "🐾"} ${esc(t.label)} <small class="muted">(${esc(t.latin)})</small></span><span>${pct(t.confidence)}</span></div>`).join("")}
     </div>
-    <div class="meta">Pra-proses ${r.preprocess_ms} ms · Inferensi ${r.inference_ms} ms ·
-      Total server ${r.total_ms} ms · Round-trip ${roundTrip.toFixed(0)} ms</div>`;
+    <div class="meta">${esc(modelLabel(r))} · Pra-proses ${r.preprocess_ms} ms · Inferensi ${r.inference_ms} ms ·
+      Total ${r.total_ms} ms · Round-trip ${roundTrip.toFixed(0)} ms</div>`;
 
   bindVerifyButtons($("result"));
   attachResearchTools(r);

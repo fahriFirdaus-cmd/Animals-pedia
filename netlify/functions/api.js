@@ -570,7 +570,8 @@ exports.handler = async (event) => {
       try {
         const rawBuf = event.isBase64Encoded ? Buffer.from(event.body || "", "base64") : Buffer.from(event.body || "", "utf8");
         const ct = event.headers["content-type"] || event.headers["Content-Type"] || "application/octet-stream";
-        const upstream = await fetch(`${backendUrl}/api/predict`, {
+        const m = (event.queryStringParameters || {}).model;
+        const upstream = await fetch(`${backendUrl}/api/predict${m ? `?model=${encodeURIComponent(m)}` : ""}`, {
           method: "POST",
           headers: { "Content-Type": ct },
           body: rawBuf,
@@ -582,7 +583,7 @@ exports.handler = async (event) => {
           body: text,
         };
       } catch (err) {
-        return jsonResp(502, { detail: `Gagal menghubungi backend BioCLIP-2: ${err.message}` });
+        return jsonResp(502, { detail: `Gagal menghubungi backend FastAPI: ${err.message}` });
       }
     }
     return jsonResp(200, { mode: "browser_tfjs", status: "use_client_model" });

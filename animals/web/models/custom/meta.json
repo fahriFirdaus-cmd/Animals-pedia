@@ -1,0 +1,13 @@
+{
+  "app": "FaunaScan",
+  "mode": "custom_faunascan",
+  "model_onnx": "faunascan_int8.onnx",
+  "model_tflite": "faunascan_int8.tflite",
+  "input_layout": "NHWC",
+  "preprocess": "raw255",
+  "num_total_outputs": 36,
+  "num_animal_classes": 36,
+  "animal_max_index": 35,
+  "threshold": 0.43,
+  "img_size": 224
+}

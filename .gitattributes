@@ -1,3 +1,5 @@
 *.onnx filter=lfs diff=lfs merge=lfs -text
 *.tflite filter=lfs diff=lfs merge=lfs -text
 animals/android/app/src/main/assets/faunascan_int8.tflite !filter !diff !merge binary
+animals/models/custom/*.onnx !filter !diff !merge binary
+animals/web/models/custom/*.onnx !filter !diff !merge binary

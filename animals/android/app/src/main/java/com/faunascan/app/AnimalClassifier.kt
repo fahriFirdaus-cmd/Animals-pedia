@@ -11,7 +11,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
-import kotlin.math.abs
 import kotlin.math.exp
 
 data class AnimalLabel(
@@ -170,7 +169,12 @@ class AnimalClassifier(context: Context) : AutoCloseable {
         val t2 = SystemClock.elapsedRealtimeNanos()
 
         val raw = output[0]
-        val probsAll = if (abs(raw.sum() - 1f) < 0.02f && raw.all { it >= 0f }) raw else softmax(raw)
+        // Keluaran softmax INT8 sudah berupa probabilitas tetapi terkuantisasi, jadi jumlahnya bisa sedikit
+        // meleset dari 1. Jangan di-softmax ulang (meratakan keyakinan); cukup dinormalisasi.
+        val rawSum = raw.sum()
+        val probsAll = if (raw.all { it >= 0f && it <= 1.0001f } && rawSum > 0f) {
+            FloatArray(raw.size) { raw[it] / rawSum }
+        } else softmax(raw)
 
         val animalProbs = if (mode == "imagenet_animal_398" && probsAll.size > labels.size) {
             probsAll.copyOfRange(0, labels.size)

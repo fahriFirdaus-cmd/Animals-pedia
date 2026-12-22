@@ -1,7 +1,11 @@
-"""FaunaScan Cloud API – FastAPI + BioCLIP-2 (TreeOfLife-200M) + MobileNetV2 + DeepSearch + Verifikasi Visual.
+"""FaunaScan Cloud API – FastAPI + model kustom FaunaScan (MobileNetV2 fine-tuned 36 spesies, INT8)
++ MobileNetV2 ImageNet 398 kelas + BioCLIP-2 opsional + DeepSearch + Verifikasi Visual.
 
 Menjalankan:
   python -m uvicorn api.main:app --app-dir animals --host 0.0.0.0 --port 8000
+
+POST /api/predict?model=custom   -> model hasil training kelompok (bawaan bila tersedia)
+POST /api/predict?model=imagenet -> MobileNetV2 ImageNet 398 kelas hewan
 """
 import io
 import json
@@ -143,6 +147,57 @@ if not mn_path.exists():
 mn_sess = ort.InferenceSession(str(mn_path), so, providers=["CPUExecutionProvider"])
 MN_INPUT = mn_sess.get_inputs()[0].name
 mn_sess.run(None, {MN_INPUT: np.zeros((1, 3, 224, 224), np.float32)})
+
+# --- Model kustom kelompok: MobileNetV2 fine-tuned 36 spesies, kuantisasi INT8 (ONNX) ---
+# Model yang sama dipakai aplikasi Android (TFLite INT8), web (onnxruntime-web), dan CLI terminal.
+try:
+    try:
+        from api.custom_model import CustomClassifier
+    except ImportError:
+        from custom_model import CustomClassifier
+    CUSTOM = CustomClassifier(threads=int(os.getenv("ORT_THREADS", "4")))
+except Exception as exc:  # model kustom opsional; API tetap jalan dengan model bawaan
+    print(f"[FaunaScan] Model kustom tidak dimuat: {exc}")
+    CUSTOM = None
+DEFAULT_MODEL = os.getenv("FAUNASCAN_MODEL", "custom" if CUSTOM else "imagenet").lower()
+
+
+def _catalog_extra(latin: str) -> dict:
+    """Ambil atribut bahaya/hama dari ensiklopedia bila spesies yang sama ada di sana."""
+    lat = latin.lower()
+    for e in ENCYCLOPEDIA:
+        if e.get("latin", "").lower() == lat:
+            return e
+    return {}
+
+
+def predict_custom(img: Image.Image) -> dict:
+    r = CUSTOM.predict(img, top_k=3)
+    scan_id = uuid.uuid4().hex[:12]
+    top3 = [{
+        "label": t["label"]["name"],
+        "group": t["label"].get("group", "-"),
+        "latin": t["label"].get("latin", "-"),
+        "iucn": t["label"].get("iucn", "-"),
+        "confidence": t["confidence"],
+    } for t in r["top"]]
+    best = r["label"]
+    if r["recognized"]:
+        extra = _catalog_extra(best.get("latin", ""))
+        item = {**extra, **best}
+        out = _format_recognized(item, r["confidence"], 1.0, top3, r["inference_ms"], scan_id)
+    else:
+        out = _format_unknown(r["confidence"], 1.0, top3, r["inference_ms"], scan_id,
+                              best.get("group", "-"), r["confidence"])
+        out["label"] = "Belum Dikenali"
+        out["name_en"] = "Not recognized"
+        out["fact"] = (f"Keyakinan model {r['confidence']*100:.1f}% di bawah ambang {r['threshold']*100:.0f}%. "
+                       f"Dugaan terdekat: {best['name']} ({best.get('latin', '-')}).")
+    out["threshold"] = r["threshold"]
+    out["model"] = "custom"
+    out["model_name"] = CUSTOM.model_path.name
+    return out
+
 
 # --- Memori Verifikasi Visual Pengguna (persisten di disk) ---
 VERIFIED_EMB_PATH = MODEL_DIR / "verified_fauna.npz"
@@ -462,6 +517,14 @@ def health():
         "group_counts": GROUP_COUNTS,
         "crops": GROUPS,
         "threshold": THRESHOLD,
+        "default_model": DEFAULT_MODEL,
+        "custom_model": None if CUSTOM is None else {
+            "file": CUSTOM.model_path.name,
+            "size_mb": CUSTOM.size_mb,
+            "classes": len(CUSTOM.labels),
+            "threshold": CUSTOM.threshold,
+            "mode": CUSTOM.meta.get("mode"),
+        },
         "references": META.get("references", []),
     }
 
@@ -634,7 +697,7 @@ def taxon_photo(q: str = Query(..., min_length=2), name: str = ""):
 
 
 @app.post("/api/predict")
-async def predict(file: UploadFile = File(...)):
+async def predict(file: UploadFile = File(...), model: str = Query("", description="custom (36 spesies, hasil training) atau imagenet (398 kelas)")):
     raw = await file.read()
     if len(raw) > 10 * 1024 * 1024:
         raise HTTPException(413, "Ukuran file maksimal 10 MB")
@@ -645,7 +708,14 @@ async def predict(file: UploadFile = File(...)):
     except UnidentifiedImageError:
         raise HTTPException(400, "File bukan gambar yang valid")
     pre_ms = (time.perf_counter() - t0) * 1000
-    result = predict_image(img, filename=file.filename)
+    use = (model or DEFAULT_MODEL).lower()
+    if use == "custom":
+        if CUSTOM is None:
+            raise HTTPException(503, "Model kustom tidak tersedia di server")
+        result = predict_custom(img)
+    else:
+        result = predict_image(img, filename=file.filename)
+        result["model"] = "imagenet"
     if not result["recognized"]:
         result["auto_search"] = build_auto_search(ENCYCLOPEDIA, file.filename, result["top3"])
     result["preprocess_ms"] = round(pre_ms, 2)

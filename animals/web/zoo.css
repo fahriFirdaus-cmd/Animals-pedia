@@ -1,0 +1,321 @@
+/* FaunaScan Zoo: hijau rimba, krem kandang, dan pink flamingo.
+   Tipografi raksasa yang dipecah per baris, pita nama satwa berjalan, galeri koleksi horizontal. */
+
+:root {
+  --jungle: #0f2a1e;
+  --jungle-2: #17382a;
+  --cream: #f4efe3;
+  --flamingo: #ff4f87;
+  --flamingo-ink: #b8164f;   /* pink gelap untuk teks kecil di atas krem (kontras AA) */
+
+  /* Variabel lama dipetakan ulang agar komponen (hasil, buku satwa, peta) ikut tema baru */
+  --bg: var(--cream);
+  --surface: #fffdf8;
+  --ivory: #efe8d8;
+  --gold: var(--flamingo);
+  --gold-dark: var(--flamingo-ink);
+  --olive: var(--jungle-2);
+  --ink: #10231a;
+  --muted: #56675d;
+  --line: #ddd4c0;
+  --sage: var(--jungle-2);
+  --sage-soft: #e3ede6;
+  --red: #c2410c;
+  --night: var(--jungle);
+  --display: "Anybody", "Arial Narrow", Impact, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hand: "Gochi Hand", "Comic Sans MS", cursive;
+}
+
+html, body { background: var(--cream); font-family: var(--body); }
+/* Judul komponen lama memakai versi sempit Anybody agar serasi */
+h1, h2, h3, .label, .research-head h4, .div-card span { font-stretch: 72%; font-weight: 900; }
+h4 { font-family: var(--body); }
+body::before { display: none; }
+h1, h2, h3 { font-family: var(--display); }
+:focus-visible { outline: 3px solid var(--flamingo); outline-offset: 3px; }
+
+/* Judul bertumpuk: baris pertama padat, baris kedua garis luar */
+.stack-title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--display);
+  font-stretch: 62%;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  font-size: clamp(56px, 11vw, 132px);
+}
+.stack-title .outline {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--flamingo-ink);
+}
+.stack-title.small { font-size: clamp(44px, 7vw, 76px); margin-bottom: 14px; }
+
+.zoo-head { display: grid; gap: 14px; margin-bottom: 26px; }
+.zoo-head p { margin: 0; max-width: 56ch; font-size: 17px; line-height: 1.55; }
+.zoo-head.light { color: var(--ink); }
+.white-board .stack-title, .kb-head .stack-title, .stats-split .stack-title { font-size: clamp(56px, 9vw, 118px); }
+.stats-split .stack-title.small { font-size: clamp(44px, 6vw, 72px); }
+
+/* ---------- HERO ---------- */
+.zoo-hero {
+  background: var(--jungle);
+  color: var(--cream);
+  padding: 18px clamp(16px, 4vw, 48px) 34px;
+  overflow: hidden;
+  position: relative;
+}
+.zoo-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.zoo-brand {
+  color: var(--cream);
+  text-decoration: none;
+  font-family: var(--display);
+  font-stretch: 75%;
+  font-weight: 900;
+  font-size: 26px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.zoo-brand em { font-style: normal; color: var(--flamingo); }
+.zoo-links { display: flex; gap: 22px; flex-wrap: wrap; }
+.zoo-links a { color: var(--cream); text-decoration: none; font-weight: 600; font-size: 15px; opacity: 0.85; }
+.zoo-links a:hover { opacity: 1; text-decoration: underline; text-decoration-color: var(--flamingo); text-underline-offset: 6px; }
+.zoo-actions { display: flex; align-items: center; gap: 10px; }
+.zoo-hero .status-chip { background: rgba(244, 239, 227, 0.12); color: var(--cream); border-radius: 999px; }
+.zoo-cta {
+  background: var(--flamingo);
+  color: var(--jungle);
+  text-decoration: none;
+  font-weight: 800;
+  padding: 10px 20px;
+  border-radius: 999px;
+}
+.zoo-cta:hover { background: #ff6b9b; }
+
+.zoo-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr minmax(240px, 340px) 1fr;
+  grid-template-areas:
+    "title arch today"
+    "title arch note";
+  align-items: end;
+  gap: 18px 28px;
+  margin-top: 30px;
+  position: relative;
+}
+.zoo-title {
+  grid-area: title;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-stretch: 55%;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.8;
+  font-size: clamp(88px, 15vw, 210px);
+  letter-spacing: 0.01em;
+  align-self: center;
+}
+.zoo-title .t-outline { color: transparent; -webkit-text-stroke: 3px var(--flamingo); }
+
+/* Bingkai lengkung seperti gerbang kandang */
+.zoo-arch {
+  grid-area: arch;
+  margin: 0;
+  position: relative;
+  aspect-ratio: 3 / 4.2;
+  border-radius: 999px 999px 18px 18px;
+  overflow: hidden;
+  border: 6px solid var(--cream);
+  box-shadow: 14px 14px 0 var(--flamingo);
+}
+.zoo-arch img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zoo-arch figcaption {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  background: var(--jungle);
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.zoo-today { grid-area: today; border-top: 2px solid var(--flamingo); padding-top: 12px; }
+.today-label { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--flamingo); }
+.zoo-today h2 { margin: 6px 0 2px; font-stretch: 70%; font-weight: 900; font-size: 40px; text-transform: uppercase; line-height: 0.95; }
+.today-latin { margin: 0; font-style: italic; opacity: 0.8; }
+.today-status { margin: 8px 0 12px; }
+.today-link { color: var(--cream); font-weight: 700; text-decoration-color: var(--flamingo); text-underline-offset: 5px; }
+
+.keeper-note {
+  grid-area: note;
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 23px;
+  line-height: 1.2;
+  color: var(--cream);
+  transform: rotate(-2.5deg);
+  max-width: 300px;
+}
+.keeper-note span { display: block; color: var(--flamingo); font-size: 19px; margin-top: 6px; }
+
+.zoo-facts {
+  margin: 34px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid rgba(244, 239, 227, 0.22);
+}
+.zoo-facts div { padding: 16px 14px 0 0; }
+.zoo-facts dt { font-family: var(--display); font-stretch: 65%; font-weight: 900; font-size: 46px; line-height: 1; color: var(--flamingo); }
+.zoo-facts dd { margin: 4px 0 0; font-size: 14px; opacity: 0.85; }
+
+/* ---------- PITA NAMA SATWA ---------- */
+.zoo-marquee { background: var(--flamingo); color: var(--jungle); overflow: hidden; border-block: 3px solid var(--jungle); }
+.marquee-track { display: flex; width: max-content; }
+.marquee-track span {
+  padding: 12px 0;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-stretch: 70%;
+  font-weight: 900;
+  font-size: 28px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track { animation: zoo-marquee 38s linear infinite; }
+  .zoo-marquee:hover .marquee-track { animation-play-state: paused; }
+}
+@keyframes zoo-marquee { to { transform: translateX(-50%); } }
+
+/* ---------- KOLEKSI (galeri horizontal) ---------- */
+.zoo-section { padding: 54px clamp(16px, 4vw, 48px); }
+.zoo-section.dark { background: var(--jungle-2); color: var(--cream); }
+.zoo-section.dark .stack-title .outline { -webkit-text-stroke-color: var(--flamingo); }
+.zoo-gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 320px);
+  gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 14px;
+  scrollbar-color: var(--flamingo) transparent;
+}
+.zoo-card {
+  scroll-snap-align: start;
+  background: var(--cream);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.zoo-card:hover { transform: translateY(-6px) rotate(-0.6deg); box-shadow: 8px 8px 0 var(--flamingo); }
+.zoo-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.zoo-cap {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--jungle);
+  color: var(--cream);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.zoo-card h3 { margin: 14px 16px 4px; font-stretch: 70%; font-weight: 900; font-size: 32px; text-transform: uppercase; line-height: 1; }
+.zoo-card p { margin: 0 16px 18px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+
+/* ---------- PAPAN KONTEN (scan, peta, buku satwa, catatan) ---------- */
+.page-shell { max-width: 1180px; padding-top: 48px; gap: 48px; }
+.white-board {
+  background: var(--surface);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 1px 0 var(--line), 0 24px 48px -36px rgba(15, 42, 30, 0.45);
+  padding: clamp(20px, 3.4vw, 40px);
+}
+.kicker { color: var(--flamingo-ink); }
+.gold-pill, button.analyze-btn { background: var(--flamingo); color: var(--jungle); border-radius: 999px; font-weight: 800; }
+button.analyze-btn:disabled { background: var(--ivory); color: var(--muted); }
+.dark-pill { background: var(--jungle); color: var(--cream); border-radius: 999px; }
+.sample-btn, .gpill, .tab, .map-area, #kb-search, .btn-inline, .btn-outline, .chip-btn { border-radius: 999px; }
+.model-switch label:has(input:checked) { border-color: var(--flamingo-ink); background: #ffe8f0; }
+.model-switch input { accent-color: var(--flamingo-ink); }
+#drop { border-radius: 20px; background: #f1ece0; border-color: var(--muted); }
+#drop.over, #drop:hover { background: #ffe8f0; border-color: var(--flamingo-ink); }
+.result-col { background: var(--cream); border: 1px solid var(--line); border-radius: 20px; }
+.recognized .label { color: var(--jungle-2); }
+.gold-diversity p { color: rgba(244, 239, 227, 0.85); }
+.map-frame { background: #e3ede6; border-radius: 16px; }
+.map-sea { fill: #bfd9d6; }
+.map-land { fill: #f1ece0; stroke: #6f8f7d; }
+.mk-ring { fill: rgba(255, 79, 135, 0.25); }
+.mk-dot { fill: var(--flamingo); stroke: var(--jungle); }
+.mk:hover .mk-dot, .mk:focus-visible .mk-dot { fill: #ffd0df; }
+.mk.active .mk-dot { fill: var(--jungle); stroke: var(--cream); }
+.mk.active .mk-ring { fill: rgba(15, 42, 30, 0.3); }
+.gold-diversity { background: var(--jungle-2); color: var(--cream); border-radius: 20px; }
+.gold-diversity h2 { font-stretch: 70%; font-weight: 900; text-transform: uppercase; }
+.news-tag { color: var(--flamingo-ink); }
+
+/* ---------- FOOTER ---------- */
+.zoo-footer { background: var(--jungle); color: var(--cream); padding: 56px clamp(16px, 4vw, 48px) 30px; margin-top: 56px; }
+.zoo-sign {
+  margin: 0 0 34px;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--display);
+  font-stretch: 55%;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.82;
+  font-size: clamp(64px, 13vw, 180px);
+}
+.zoo-sign .outline { color: transparent; -webkit-text-stroke: 3px var(--flamingo); }
+.zoo-foot-row { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-top: 1px solid rgba(244, 239, 227, 0.22); padding-top: 18px; }
+.zoo-foot-row p { margin: 6px 0 0; max-width: 60ch; opacity: 0.8; font-size: 14px; line-height: 1.5; }
+.zoo-foot-links { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.zoo-foot-links a { color: var(--cream); font-weight: 600; text-decoration-color: var(--flamingo); text-underline-offset: 5px; }
+.zoo-footer small { display: block; margin-top: 18px; opacity: 0.6; }
+
+/* ---------- RESPONSIF ---------- */
+@media (max-width: 900px) {
+  .zoo-hero-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "title title"
+      "arch today"
+      "arch note";
+  }
+  .zoo-title { flex-direction: row; gap: 0.12em; flex-wrap: wrap; font-size: clamp(72px, 19vw, 150px); }
+  .zoo-facts { grid-template-columns: repeat(2, 1fr); }
+  .zoo-links { display: none; }
+}
+@media (max-width: 560px) {
+  .zoo-hero-grid { grid-template-columns: 1fr; grid-template-areas: "title" "arch" "today" "note"; }
+  .zoo-arch { max-width: 300px; justify-self: center; }
+  .zoo-hero .status-chip { display: none; }
+  .zoo-today h2 { font-size: 34px; }
+}

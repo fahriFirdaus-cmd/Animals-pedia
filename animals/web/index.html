@@ -3,128 +3,124 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FaunaScan – Suara Sains untuk Satwa Liar &amp; Ekosistem</title>
+  <title>FaunaScan Zoo – Kenali Satwa dari Foto</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@600;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=14" />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Figtree:ital,wght@0,400;0,600;0,800;1,400&family=Gochi+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v=15" />
+  <link rel="stylesheet" href="/static/zoo.css?v=1" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦁</text></svg>" />
 </head>
 <body>
+  <!-- HERO: gerbang kebun binatang -->
+  <header class="zoo-hero">
+    <nav class="zoo-nav" aria-label="Navigasi utama">
+      <a class="zoo-brand" href="#"><span aria-hidden="true">🦒</span> FaunaScan <em>zoo</em></a>
+      <div class="zoo-links">
+        <a href="#scan">Pindai</a>
+        <a href="#koleksi">Koleksi</a>
+        <a href="#peta">Peta</a>
+        <a href="#encyclopedia">Buku Satwa</a>
+        <a href="#stats">Catatan</a>
+      </div>
+      <div class="zoo-actions">
+        <span id="model-info" class="status-chip">memuat model…</span>
+        <a class="zoo-cta" href="#scan">Mulai pindai</a>
+      </div>
+    </nav>
+
+    <div class="zoo-hero-grid">
+      <h1 class="zoo-title" aria-label="FaunaScan">
+        <span class="t-solid">Fauna</span>
+        <span class="t-outline">Scan</span>
+      </h1>
+
+      <figure class="zoo-arch">
+        <img src="/static/assets/photos/banner_tiger.jpg" alt="Harimau menatap kamera" />
+        <figcaption>Sumatra · 2026</figcaption>
+      </figure>
+
+      <aside class="zoo-today">
+        <span class="today-label">Satwa hari ini</span>
+        <h2>Harimau Sumatra</h2>
+        <p class="today-latin">Panthera tigris sondaica</p>
+        <p class="today-status">Status IUCN: <b>Kritis (CR)</b></p>
+        <a href="#encyclopedia" class="today-link quick-search" data-q="Panthera tigris">Buka di buku satwa</a>
+      </aside>
+
+      <p class="keeper-note">
+        Halo penjelajah! Foto satwa apa saja, nanti aku bantu kenali namanya.
+        <span>— penjaga FaunaScan</span>
+      </p>
+    </div>
+
+    <dl class="zoo-facts">
+      <div><dt>36</dt><dd>spesies dikenali model</dd></div>
+      <div><dt>484</dt><dd>satwa di buku satwa</dd></div>
+      <div><dt>4</dt><dd>platform: web, Android, API, terminal</dd></div>
+      <div><dt>2,7 MB</dt><dd>model INT8, jalan offline</dd></div>
+    </dl>
+  </header>
+
+  <div class="zoo-marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Harimau ✺ Orangutan ✺ Komodo ✺ Penyu Hijau ✺ Burung Merak ✺ Ikan Badut ✺ Gajah ✺ Flamingo ✺ Kakatua ✺ Kupu-kupu Monarch ✺ Gurita ✺ Panda ✺ </span>
+      <span>Harimau ✺ Orangutan ✺ Komodo ✺ Penyu Hijau ✺ Burung Merak ✺ Ikan Badut ✺ Gajah ✺ Flamingo ✺ Kakatua ✺ Kupu-kupu Monarch ✺ Gurita ✺ Panda ✺ </span>
+    </div>
+  </div>
+
+  <!-- KOLEKSI: galeri horizontal -->
+  <section class="zoo-section dark" id="koleksi">
+    <div class="zoo-head">
+      <h2 class="stack-title"><span>Kandang</span><span class="outline">Koleksi</span></h2>
+      <p>Geser untuk menjelajah. Ketuk kartu untuk menyaring buku satwa.</p>
+    </div>
+    <div class="zoo-gallery" tabindex="0" aria-label="Galeri koleksi satwa, geser ke samping">
+      <a href="#encyclopedia" class="zoo-card quick-filter" data-group="Mamalia">
+        <img src="/static/assets/photos/cat_orangutan.jpg" alt="Orangutan" />
+        <span class="zoo-cap">Kalimantan · Kritis</span>
+        <h3>Mamalia</h3>
+        <p>241 spesies, dari kucing rumahan sampai badak Jawa.</p>
+      </a>
+      <a href="#encyclopedia" class="zoo-card quick-danger" data-danger="venomous">
+        <img src="/static/assets/photos/cat_cobra.jpg" alt="Ular kobra raja" data-species-photo="Ophiophagus hannah|King cobra" />
+        <span class="zoo-cap">Asia Selatan · Berbisa</span>
+        <h3>Satwa berbisa</h3>
+        <p id="spot-danger-count">31+ satwa berbisa &amp; berbahaya</p>
+      </a>
+      <a href="#encyclopedia" class="zoo-card quick-pest">
+        <img src="/static/assets/photos/cat_frog.jpg" alt="Kodok tebu" />
+        <span class="zoo-cap">Lintas negara · Invasif</span>
+        <h3>Hama &amp; invasif</h3>
+        <p>43 hama pertanian (FAO), vektor penyakit, dan spesies invasif.</p>
+      </a>
+      <a href="#encyclopedia" class="zoo-card quick-filter" data-group="Unggas">
+        <img src="/static/assets/photos/cat_eagle.jpg" alt="Elang" data-species-photo="Nisaetus bartelsi|Javan hawk-eagle" />
+        <span class="zoo-cap">Jawa · Terancam</span>
+        <h3>Burung</h3>
+        <p>Elang, rangkong, kakatua, merak, dan flamingo.</p>
+      </a>
+      <a href="#encyclopedia" class="zoo-card quick-filter" data-group="Ikan">
+        <img src="/static/assets/photos/cat_clownfish.jpg" alt="Ikan badut" />
+        <span class="zoo-cap">Terumbu karang · Aman</span>
+        <h3>Ikan &amp; laut</h3>
+        <p>Ikan badut, kuda laut, hiu, dan pari.</p>
+      </a>
+      <a href="#encyclopedia" class="zoo-card quick-filter" data-group="Invertebrata">
+        <img src="/static/assets/photos/cat_monarch.jpg" alt="Kupu-kupu monarch" />
+        <span class="zoo-cap">Amerika Utara · Rentan</span>
+        <h3>Serangga &amp; kawan</h3>
+        <p>Kupu-kupu, lebah, capung, gurita, dan ubur-ubur.</p>
+      </a>
+    </div>
+  </section>
+
   <div class="page-shell">
-    <!-- 1. HERO CARD + FLOATING WHITE NAVBAR -->
-    <header class="hero-card">
-      <nav class="floating-nav">
-        <a class="brand" href="#">
-          <span class="brand-badge">🦁</span>
-          <span>FAUNASCAN</span>
-        </a>
-        <div class="nav-links">
-          <a href="#" class="nav-active">Beranda</a>
-          <a href="#scan">Identifikasi</a>
-          <a href="#encyclopedia">Ensiklopedia</a>
-          <a href="#peta">Peta Endemik</a>
-          <a href="#journal">Jurnal &amp; NatGeo</a>
-          <a href="#stats">Statistik</a>
-        </div>
-        <div class="nav-actions">
-          <span id="model-info" class="status-chip">memuat model…</span>
-          <a class="icon-btn" href="#encyclopedia" title="Cari satwa">🔍</a>
-          <a class="gold-pill" href="#scan">Mulai Pindai</a>
-        </div>
-      </nav>
-
-      <div class="hero-media">
-        <img src="/static/assets/photos/hero_rhino.jpg" alt="Badak di sabana" class="hero-img" />
-        <div class="hero-overlay"></div>
-        <svg class="hero-horizon" viewBox="0 0 1200 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <path d="M0 112 C180 104 300 116 470 108 S820 100 1000 110 S1150 106 1200 104 V140 H0Z" />
-          <!-- akasia payung -->
-          <g transform="translate(880 0)">
-            <path d="M58 110 L62 62 L46 44 M62 62 L80 40 M60 80 L40 66" stroke-width="5" stroke-linecap="round" fill="none" />
-            <path d="M-6 44 C10 22 50 18 70 24 C96 16 138 22 150 40 C120 48 30 50 -6 44Z" />
-          </g>
-          <g transform="translate(1040 38) scale(.55)">
-            <path d="M58 140 L62 62 L46 44 M62 62 L80 40" stroke-width="6" stroke-linecap="round" fill="none" />
-            <path d="M-6 44 C10 22 50 18 70 24 C96 16 138 22 150 40 C120 48 30 50 -6 44Z" />
-          </g>
-          <!-- jerapah di kejauhan -->
-          <g transform="translate(240 50) scale(.5)">
-            <path d="M40 120 L44 80 L36 78 L34 120 M70 120 L72 80 L80 80 L80 120 M30 82 C34 66 76 64 84 72 L98 10 L110 6 L112 14 L104 16 L92 80 Z" />
-          </g>
-        </svg>
-        <div class="hero-copy">
-          <h1>Suara Sains<br />untuk Satwa Liar</h1>
-          <p>
-            Identifikasi satwa dari foto dengan <b>model FaunaScan</b> (MobileNetV2 yang dilatih ulang
-            untuk 36 spesies dan dikompres INT8), lengkap dengan fakta <b>National Geographic</b>,
-            jurnal zoologi, dan daftar hama invasif dunia.
-          </p>
-          <a class="gold-pill" href="#scan">Pindai Foto Hewan</a>
-        </div>
-      </div>
-    </header>
-
-    <!-- 2. 3-COLUMN FEATURED FOCUS CARDS (1 GOLD + 2 WHITE) -->
-    <section class="spotlight-section">
-      <div class="section-head">
-        <h2>Fokus Riset &amp; Klasifikasi</h2>
-        <p>Pendekatan terpadu mengenali keanekaragaman satwa, status IUCN Red List, serta pengendalian hama lintas negara.</p>
-      </div>
-      <div class="spotlight-grid">
-        <article class="spot-card spot-gold">
-          <img src="/static/assets/photos/card_fox.jpg" alt="Rubah Fennec" class="spot-img" data-species-photo="Vulpes zerda|Fennec fox" />
-          <h3>Mamalia &amp; Satwa Langka</h3>
-          <p>Mencakup 241 spesies mamalia dunia — dari kucing domestik hingga badak Jawa dan harimau.</p>
-          <div class="spot-metric">241 spesies terindeks</div>
-          <div class="spot-bar"><div style="width:82%"></div></div>
-          <a href="#encyclopedia" class="dark-pill quick-filter" data-group="Mamalia">Jelajah Mamalia</a>
-        </article>
-
-        <article class="spot-card">
-          <img src="/static/assets/photos/cat_cobra.jpg" alt="King Cobra Berbisa" class="spot-img" data-species-photo="Ophiophagus hannah|King cobra" />
-          <h3>Satwa Venomous &amp; Berbahaya</h3>
-          <p>King Cobra, Weling, Taipan, Ubur-ubur Kotak, Ikan Batu, Keong Kerucut, hingga Predator Puncak.</p>
-          <div class="spot-metric" id="spot-danger-count">31+ satwa berbisa &amp; berbahaya</div>
-          <div class="spot-bar"><div style="width:74%"></div></div>
-          <a href="#encyclopedia" class="gold-pill quick-danger" data-danger="venomous">Lihat Hewan Berbisa</a>
-        </article>
-
-        <article class="spot-card">
-          <img src="/static/assets/photos/cat_frog.jpg" alt="Kodok Tebu Invasif" class="spot-img" />
-          <h3>Hama &amp; Invasif Global</h3>
-          <p>Basis 43 hama pertanian (FAO), vektor penyakit (WHO), dan spesies invasif IUCN GISD.</p>
-          <div class="spot-metric">43 hama lintas negara</div>
-          <div class="spot-bar"><div style="width:54%"></div></div>
-          <a href="#encyclopedia" class="gold-pill quick-pest">Lihat Hama Global</a>
-        </article>
-      </div>
-    </section>
-
-    <!-- 3. SPLIT EDITORIAL BANNER (PHOTO + OLIVE MOSS) -->
-    <section class="split-banner">
-      <div class="split-photo">
-        <img src="/static/assets/photos/card_cheetah.jpg" alt="Cheetah" data-species-photo="Acinonyx jubatus|Cheetah" />
-      </div>
-      <div class="split-copy">
-        <h2>Mengenal setiap satwa yang berbagi Bumi dengan kita.</h2>
-        <p>
-          Ketika model belum mengenali suatu hewan, FaunaScan otomatis menjalankan
-          <b>DeepSearch 4 sumber</b> (iNaturalist, Wikipedia, GBIF, NatGeo) dan memungkinkan
-          Anda <b>memverifikasi spesiesnya</b> agar langsung diingat di pemindaian berikutnya.
-        </p>
-        <a href="#scan" class="gold-pill">Coba Identifikasi Sekarang</a>
-      </div>
-    </section>
-
     <!-- 4. INTERACTIVE AI SCANNER & VERIFICATION BOARD -->
     <section class="white-board" id="scan">
-      <div class="board-head">
-        <div>
-          <span class="kicker">AI Wildlife Vision · Model FaunaScan INT8 + DeepSearch</span>
-          <h2>Identifikasi Foto &amp; Verifikasi Satwa</h2>
-        </div>
-        <a href="#stats" class="text-link">Lihat Statistik Sesi &rarr;</a>
+      <div class="zoo-head light">
+        <h2 class="stack-title"><span>Pindai</span><span class="outline">Satwa</span></h2>
+        <p>Unggah foto atau pakai foto uji. Model berjalan langsung di browsermu. Kalau satwanya belum dikenali, FaunaScan mencarinya di iNaturalist, Wikipedia, GBIF, dan NatGeo, lalu kamu bisa memverifikasinya.</p>
       </div>
 
       <div class="scanner-grid">
@@ -222,7 +218,7 @@
 
       <!-- 4-COLUMN DIVERSITY BANNER IN SAVANNA GOLD -->
       <div class="gold-diversity">
-        <h2>Melindungi keanekaragaman spesies yang menakjubkan.</h2>
+        <h2>Pilih kandang, saring buku satwa.</h2>
         <p>Pilih kelompok taksonomi atau hama global di bawah untuk langsung menyaring ensiklopedia beserta foto aslinya.</p>
         <div class="diversity-grid">
           <a href="#encyclopedia" class="div-card quick-filter" data-group="Mamalia">
@@ -247,11 +243,9 @@
 
     <!-- 5a. PETA DUNIA SATWA ENDEMIK -->
     <section class="white-board" id="peta">
-      <div class="board-head">
-        <div>
-          <span class="kicker">Satwa yang hanya hidup di satu wilayah</span>
-          <h2>Peta Satwa Endemik Dunia</h2>
-        </div>
+      <div class="zoo-head light">
+        <h2 class="stack-title"><span>Peta</span><span class="outline">Dunia</span></h2>
+        <p>Satwa endemik: hanya hidup di satu wilayah di Bumi.</p>
       </div>
       <div class="map-areas" role="group" aria-label="Pilih wilayah peta">
         <button type="button" class="map-area active" data-area="dunia">Seluruh dunia</button>
@@ -275,9 +269,9 @@
     <!-- 5. ENCYCLOPEDIA & GLOBAL PEST EXPLORER WITH REAL PHOTOS -->
     <section class="white-board" id="encyclopedia">
       <div class="kb-head">
-        <div>
-          <span class="kicker">484 Spesies · Foto Asli iNaturalist · DeepSearch 4 Sumber</span>
-          <h2>Ensiklopedia Satwa, Venomous &amp; Hama Berbagai Negara</h2>
+        <div class="zoo-head light">
+          <h2 class="stack-title"><span>Buku</span><span class="outline">Satwa</span></h2>
+          <p>484 satwa, satwa berbisa, dan hama dari berbagai negara, dengan foto asli iNaturalist.</p>
         </div>
         <div class="kb-controls">
           <input type="search" id="kb-search" placeholder="Cari satwa / berbisa / hama (mis. cobra, stonefish, wereng)…" />
@@ -312,8 +306,7 @@
     <section class="white-board" id="stats">
       <div class="stats-split">
         <div>
-          <span class="kicker">Analitik Sesi</span>
-          <h2>Statistik Pemindaian</h2>
+          <h2 class="stack-title small"><span>Catatan</span><span class="outline">Sesi</span></h2>
           <div class="kpis">
             <div><span id="k-total">0</span><small>Total pemindaian</small></div>
             <div><span id="k-lat">–</span><small>Rata-rata latensi (ms)</small></div>
@@ -322,8 +315,7 @@
           <div id="bars"></div>
         </div>
         <div>
-          <span class="kicker">Log Real-Time</span>
-          <h2>Riwayat Pemindaian Terbaru</h2>
+          <h2 class="stack-title small"><span>Riwayat</span><span class="outline">Pindai</span></h2>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Waktu</th><th>File</th><th>Satwa</th><th>Kelompok</th><th>Keyakinan</th><th>Latensi</th></tr></thead>
@@ -334,29 +326,27 @@
       </div>
     </section>
 
-    <!-- 7. DARK ESPRESSO FOOTER -->
-    <footer class="site-footer">
-      <div class="footer-left">
-        <h3>FaunaScan Wildlife AI</h3>
-        <p>Model FaunaScan (MobileNetV2 fine-tuned 36 spesies, INT8) · MobileNetV2 ImageNet 398 kelas · DeepSearch iNaturalist, Wikipedia, GBIF, IUCN Red List &amp; GISD, FAO, National Geographic.</p>
-        <div class="footer-badges">
-          <span>Mamalia</span><span>Unggas</span><span>Reptil</span><span>Amfibi</span><span>Ikan</span><span>Invertebrata</span>
-        </div>
-      </div>
-      <div class="footer-right">
-        <div class="footer-links">
-          <a href="#">Beranda</a>
-          <a href="#scan">Identifikasi</a>
-          <a href="#encyclopedia">Ensiklopedia</a>
-          <a href="#stats">Statistik</a>
-          <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
-        </div>
-        <small>Didukung foto observasi Research Grade iNaturalist &amp; rujukan jurnal zoologi terbuka.</small>
-      </div>
-    </footer>
   </div>
 
+  <footer class="zoo-footer">
+    <p class="zoo-sign" aria-label="Selalu menjaga yang liar"><span>Selalu</span><span>menjaga</span><span class="outline">yang liar</span></p>
+    <div class="zoo-foot-row">
+      <div>
+        <b>FaunaScan Zoo</b>
+        <p>Model FaunaScan (MobileNetV2 fine-tuned 36 spesies, INT8) · MobileNetV2 ImageNet 398 kelas · DeepSearch iNaturalist, Wikipedia, GBIF, IUCN Red List &amp; GISD, FAO, National Geographic.</p>
+      </div>
+      <nav class="zoo-foot-links" aria-label="Navigasi bawah">
+        <a href="#scan">Pindai</a>
+        <a href="#koleksi">Koleksi</a>
+        <a href="#peta">Peta</a>
+        <a href="#encyclopedia">Buku satwa</a>
+        <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
+      </nav>
+    </div>
+    <small>Foto observasi Research Grade iNaturalist (lisensi Creative Commons) &amp; rujukan jurnal zoologi terbuka.</small>
+  </footer>
+
   <script src="/static/faunascan-model.js?v=1"></script>
-  <script src="/static/app.js?v=16"></script>
+  <script src="/static/app.js?v=17"></script>
 </body>
 </html>

@@ -815,6 +815,8 @@ function choose(file) {
 }
 
 $("file").addEventListener("change", (e) => choose(e.target.files[0]));
+// Kamera dipisah dari galeri: atribut capture memaksa HP langsung membuka kamera.
+$("file-camera").addEventListener("change", (e) => choose(e.target.files[0]));
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((ev) =>
   drop.addEventListener(ev, (e) => {

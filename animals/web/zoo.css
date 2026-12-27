@@ -319,3 +319,14 @@ button.analyze-btn:disabled { background: var(--ivory); color: var(--muted); }
   .zoo-hero .status-chip { display: none; }
   .zoo-today h2 { font-size: 34px; }
 }
+
+/* Tombol kamera & galeri (galeri tidak memakai atribut capture) */
+.pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.pick-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; padding: 10px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--jungle-2); color: var(--cream); font-weight: 800; font-size: 15px; text-align: center;
+}
+.pick-btn.alt { background: transparent; color: var(--jungle-2); border: 2px solid var(--jungle-2); }
+.pick-btn:hover { filter: brightness(1.1); }
+.pick-btn:focus-within, .pick-btn:focus-visible { outline: 3px solid var(--flamingo); outline-offset: 3px; }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Figtree:ital,wght@0,400;0,600;0,800;1,400&family=Gochi+Hand&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css?v=15" />
-  <link rel="stylesheet" href="/static/zoo.css?v=1" />
+  <link rel="stylesheet" href="/static/zoo.css?v=2" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦁</text></svg>" />
 </head>
 <body>
@@ -128,10 +128,15 @@
           <label id="drop" for="file">
             <img id="preview" alt="Pratinjau foto satwa" hidden />
             <span id="drop-text">
-              <b>Seret foto satwa ke sini atau klik untuk memilih</b><br />
+              <b>Seret foto satwa ke sini, atau ketuk untuk memilih dari galeri</b><br />
               <small>Mamalia, Unggas, Reptil, Amfibi, Ikan, Invertebrata · JPG/PNG/WebP maks. 10 MB</small>
             </span>
           </label>
+
+          <div class="pick-row">
+            <label for="file-camera" class="pick-btn">📷 Ambil foto</label>
+            <label for="file" class="pick-btn alt">🖼️ Dari galeri</label>
+          </div>
 
           <div class="sample-strip">
             <span class="sample-label">Atau uji cepat foto asli:</span>
@@ -167,7 +172,8 @@
           </fieldset>
 
           <div id="group-pills" class="group-pills"></div>
-          <input type="file" id="file" accept="image/*" capture="environment" hidden />
+          <input type="file" id="file" accept="image/*" hidden />
+          <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
           <button id="btn" class="analyze-btn" disabled>Analisis Foto Satwa &rarr;</button>
         </div>
 
@@ -347,6 +353,6 @@
   </footer>
 
   <script src="/static/faunascan-model.js?v=1"></script>
-  <script src="/static/app.js?v=17"></script>
+  <script src="/static/app.js?v=18"></script>
 </body>
 </html>

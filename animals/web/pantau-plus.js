@@ -78,14 +78,16 @@
       "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean" +
       "&timezone=auto&forecast_days=7";
     try {
-      const res = await fetch(url);
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 12000);
+      const res = await fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(to));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       weather = await res.json();
       renderWeather();
       sensors.syncWithWeather();
     } catch (e) {
       weather = null;
-      box.innerHTML = `<p class="muted">Cuaca belum bisa dimuat (${esc(e.message)}). Periksa koneksi internet, lalu tekan "Muat ulang cuaca".</p>`;
+      box.innerHTML = `<p class="muted">Cuaca belum bisa dimuat (${esc(e.name === "AbortError" ? "waktu habis" : e.message)}). Periksa koneksi internet, lalu tekan "Muat ulang cuaca".</p>`;
     }
   }
 

@@ -183,6 +183,9 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
     var busy by remember { mutableStateOf(false) }
     var showExpert by remember { mutableStateOf(false) }
     val discovered = remember { mutableStateListOf<String>() }
+    val monitor = remember { MonitorStore(context) }
+    var monitorVersion by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(0) }
 
     fun analyze(bmp: Bitmap) {
         bitmap = bmp; apiResult = null; lastScanId = null; busy = true; result = null
@@ -190,6 +193,9 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
             val r = withContext(Dispatchers.Default) { classifier.classify(bmp) }
             result = r
             if (r.recognized && r.label.id !in discovered) discovered.add(r.label.id)
+            // Catat ke Pantau (lokasi hanya bila pengguna mengizinkan)
+            monitor.add(r, if (monitor.geoEnabled) lastLocation(context) else null)
+            monitorVersion++
             busy = false
         }
     }
@@ -230,6 +236,28 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
                 )
                 Text("🐯 🐘 🦜 🐢 🐸 🦋 🐠 🦈", fontSize = 24.sp, modifier = Modifier.padding(top = 6.dp))
             }
+        }
+
+        // --- Pilihan layar: Pindai / Pantau ---
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("🔍 Pindai", "📊 Pantau").forEachIndexed { i, label ->
+                val on = tab == i
+                Button(
+                    onClick = { tab = i },
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (on) Ink else Color.White,
+                        contentColor = if (on) Color.White else Ink,
+                    ),
+                ) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+
+        if (tab == 1) {
+            PantauScreen(monitor, monitorVersion) { monitorVersion++ }
+            Spacer(Modifier.height(12.dp))
+            return@Column
         }
 
         // --- Tombol besar ---

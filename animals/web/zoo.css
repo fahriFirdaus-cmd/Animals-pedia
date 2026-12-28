@@ -330,3 +330,63 @@ button.analyze-btn:disabled { background: var(--ivory); color: var(--muted); }
 .pick-btn.alt { background: transparent; color: var(--jungle-2); border: 2px solid var(--jungle-2); }
 .pick-btn:hover { filter: brightness(1.1); }
 .pick-btn:focus-within, .pick-btn:focus-visible { outline: 3px solid var(--flamingo); outline-offset: 3px; }
+
+/* ---------- Pantau Lingkungan (dashboard) ---------- */
+#pantau .mon-lead { max-width: 62ch; margin: 0 0 18px; }
+.mon-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+.mon-geo { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+.mon-geo input { width: 18px; height: 18px; accent-color: var(--flamingo-ink); }
+.mon-btn { border: 2px solid var(--jungle); background: var(--jungle); color: var(--cream); border-radius: 999px; padding: 8px 16px; font: 600 14px/1 Figtree, sans-serif; cursor: pointer; }
+.mon-btn.ghost { background: transparent; color: var(--jungle); }
+.mon-btn:focus-visible, .mon-geo input:focus-visible { outline: 3px solid var(--flamingo); outline-offset: 2px; }
+.mon-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.mon-kpi { background: var(--jungle); color: var(--cream); border-radius: 18px; padding: 16px 18px; }
+.mon-kpi b { display: block; font: 800 44px/1 Anybody, sans-serif; font-stretch: 72%; }
+.mon-kpi span { font-size: 14px; opacity: .85; }
+.mon-kpi.pest { background: var(--flamingo-ink); }
+.mon-kpi.threat { background: #8a5a00; }
+.mon-kpi.danger { background: #6b2410; }
+.mon-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+.mon-panel { background: #fff; border: 2px solid var(--jungle); border-radius: 18px; padding: 16px 18px; min-width: 0; }
+.mon-panel h3 { margin: 0 0 12px; font: 800 22px/1.1 Anybody, sans-serif; font-stretch: 72%; color: var(--jungle); }
+.mon-alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mon-alerts li { border-left: 5px solid var(--flamingo-ink); background: #fff0f5; padding: 8px 10px; border-radius: 0 10px 10px 0; display: grid; gap: 2px; }
+.mon-alerts li span { font-size: 13px; }
+.mon-alerts li small { color: #555; }
+.mon-alerts li.mon-ok { border-left-color: #2f7a3f; background: #eef7ef; }
+.mon-map svg { width: 100%; height: auto; display: block; border-radius: 12px; }
+.mon-sea { fill: #dbe9f2; }
+.mon-land { fill: #c9d8b6; stroke: #9db08a; stroke-width: .3; }
+.mon-pt { fill: var(--jungle); stroke: #fff; stroke-width: .25; }
+.mon-pt.pest { fill: var(--flamingo-ink); }
+.mon-map-empty { font-size: 14px; color: #555; margin: 8px 0 0; }
+.mon-legend { font-size: 13px; margin: 8px 0 0; display: flex; gap: 6px; align-items: center; }
+.mon-legend .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--jungle); display: inline-block; margin-left: 8px; }
+.mon-legend .dot.pest { background: var(--flamingo-ink); }
+.mon-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 170px; align-items: end; }
+.mon-col { display: grid; grid-template-rows: 1fr auto auto; height: 100%; text-align: center; font-size: 12px; }
+.mon-col-bar { align-self: end; background: var(--jungle); border-radius: 8px 8px 2px 2px; min-height: 3px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.mon-col-bar .pest { background: var(--flamingo); display: block; }
+.mon-col-v { font-weight: 700; margin-top: 4px; }
+.mon-col-k { color: #555; }
+.mon-bar { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+.mon-bar-track { position: relative; height: 14px; background: #eee8d8; border-radius: 999px; overflow: hidden; }
+.mon-bar-track span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--jungle); border-radius: 999px; }
+.mon-bar-track span.pest { background: var(--flamingo); }
+.mon-bar-v small { color: var(--flamingo-ink); }
+.mon-table-wrap { margin-top: 16px; overflow-x: auto; }
+.mon-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mon-table th, .mon-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e4ddc9; white-space: nowrap; }
+.mon-table tr.is-pest td { background: #fff0f5; }
+
+/* Kartu cara menangani hama */
+.handling-box { margin-top: 12px; border: 2px solid #2f7a3f; background: #eef7ef; border-radius: 16px; padding: 14px 16px; color: #17321d; }
+.handling-box h4 { margin: 0 0 8px; font: 800 20px/1.1 Anybody, sans-serif; font-stretch: 72%; }
+.handling-box ol { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px; }
+.handling-note { margin: 4px 0; font-size: 14px; }
+.handling-foot { margin: 8px 0 0; font-size: 12.5px; color: #3c5a42; }
+
+@media (max-width: 860px) {
+  .mon-kpis { grid-template-columns: repeat(2, 1fr); }
+  .mon-grid { grid-template-columns: 1fr; }
+}

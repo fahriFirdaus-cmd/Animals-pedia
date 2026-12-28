@@ -857,6 +857,10 @@ async function analyzeSelected() {
         : await classifyInBrowser($("preview"), selected.name, t0);
       recordLocalStat(r, selected.name);
     }
+    if (window.FaunaMonitor) {
+      r = window.FaunaMonitor.enrich(r);
+      window.FaunaMonitor.record(r, selected.name);
+    }
     currentScanId = r.scan_id || null;
     renderResult(r, performance.now() - t0);
     loadStats();
@@ -984,7 +988,7 @@ function renderResult(r, roundTrip) {
            </div>`
         : ""
     }
-    <div class="advice">🛡️ ${esc(r.advice)}</div>
+    ${r.recognized && r.is_pest && window.FaunaMonitor ? window.FaunaMonitor.handlingHtml(r) : `<div class="advice">🛡️ ${esc(r.advice)}</div>`}
     ${
       r.recognized
         ? `<div class="sources">Rujukan: ${esc(r.sources)}</div>${renderLinks(r.links)}

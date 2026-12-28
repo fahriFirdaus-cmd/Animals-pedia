@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Figtree:ital,wght@0,400;0,600;0,800;1,400&family=Gochi+Hand&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css?v=15" />
-  <link rel="stylesheet" href="/static/zoo.css?v=3" />
+  <link rel="stylesheet" href="/static/zoo.css?v=4" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦁</text></svg>" />
 </head>
 <body>
@@ -315,7 +315,8 @@
       <p class="mon-lead">Setiap foto yang kamu pindai tercatat di sini. Gunakan untuk memantau hama di kebun atau sawah dan satwa di sekitarmu. Data hanya disimpan di perangkat ini.</p>
       <div class="mon-tools">
         <label class="mon-geo"><input type="checkbox" id="mon-geo" /> Catat lokasi temuan</label>
-        <button type="button" id="mon-csv" class="mon-btn">Unduh CSV</button>
+        <button type="button" id="mon-report" class="mon-btn">Cetak laporan</button>
+        <button type="button" id="mon-csv" class="mon-btn ghost">Unduh CSV</button>
         <button type="button" id="mon-demo" class="mon-btn ghost">Isi data contoh</button>
         <button type="button" id="mon-clear" class="mon-btn ghost">Hapus data</button>
         <span id="mon-msg" class="muted" role="status"></span>
@@ -343,6 +344,38 @@
         <div class="mon-panel">
           <h3>Per kelompok satwa</h3>
           <div id="mon-groups"></div>
+        </div>
+      </div>
+      <div class="mon-grid mon-grid-2">
+        <div class="mon-panel mon-wx">
+          <div class="mon-panel-head">
+            <h3>Cuaca &amp; risiko hama</h3>
+            <span>
+              <button type="button" id="wx-loc" class="mon-btn ghost sm">Pakai lokasiku</button>
+              <button type="button" id="wx-reload" class="mon-btn ghost sm">Muat ulang cuaca</button>
+            </span>
+          </div>
+          <div id="wx-body"></div>
+        </div>
+        <div class="mon-panel">
+          <div class="mon-panel-head">
+            <h3>Ambang &amp; titik rawan</h3>
+            <label class="hot-thr">Ambang <input type="number" id="hot-thr" min="1" max="50" value="3" /> temuan</label>
+          </div>
+          <p class="mon-hint">Peringatan muncul bila temuan hama dalam radius 2 km selama 7 hari mencapai ambang.</p>
+          <div id="hot-body"></div>
+        </div>
+        <div class="mon-panel">
+          <h3>Keanekaragaman hayati</h3>
+          <div id="div-body"></div>
+        </div>
+        <div class="mon-panel" id="sensor-panel">
+          <div class="mon-panel-head">
+            <h3>Sensor lahan <span class="sim-tag">simulasi</span></h3>
+            <button type="button" id="sensor-toggle" class="mon-btn ghost sm">Jeda simulasi</button>
+          </div>
+          <p class="mon-hint">Contoh tampilan data sensor IoT (misalnya ESP32 + DHT22, sensor kelembapan tanah, pH). Nilai di sini acak, belum dari alat sungguhan.</p>
+          <div id="sensor-body" class="sensors"></div>
         </div>
       </div>
       <div class="mon-panel mon-table-wrap">
@@ -399,7 +432,8 @@
   </footer>
 
   <script src="/static/faunascan-model.js?v=1"></script>
-  <script src="/static/pantau.js?v=1"></script>
+  <script src="/static/pantau.js?v=2"></script>
+  <script src="/static/pantau-plus.js?v=1"></script>
   <script src="/static/app.js?v=19"></script>
 </body>
 </html>

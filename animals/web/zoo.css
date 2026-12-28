@@ -390,3 +390,66 @@ button.analyze-btn:disabled { background: var(--ivory); color: var(--muted); }
   .mon-kpis { grid-template-columns: repeat(2, 1fr); }
   .mon-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Pantau+: cuaca, titik rawan, keanekaragaman, sensor ---------- */
+.mon-grid-2 { margin-top: 16px; grid-template-columns: 1.4fr 1fr; }
+.mon-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.mon-panel-head h3 { margin: 0; }
+.mon-btn.sm { padding: 6px 12px; font-size: 13px; }
+.mon-hint { font-size: 13px; color: #555; margin: 0 0 10px; }
+.wx-now { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wx-now div { background: #f4efe3; border-radius: 12px; padding: 8px 10px; }
+.wx-now b { display: block; font: 800 26px/1.05 Anybody, sans-serif; font-stretch: 72%; color: var(--jungle); }
+.wx-now span { font-size: 12.5px; color: #555; }
+.wx-sub { margin: 14px 0 6px; font: 700 15px/1.2 Figtree, sans-serif; }
+.wx-risks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wx-risks li { display: grid; grid-template-columns: 70px 1fr; column-gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 10px; background: #f7f5ee; }
+.wx-risks li small { grid-column: 2; color: #555; }
+.risk-tag { grid-row: span 2; font-weight: 800; font-size: 12.5px; text-align: center; border-radius: 999px; padding: 3px 0; }
+.risk-hi .risk-tag { background: var(--flamingo-ink); color: #fff; }
+.risk-mid .risk-tag { background: #e8b23a; color: #2b1d00; }
+.risk-lo .risk-tag { background: #cfe5cf; color: #17321d; }
+.wx-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wx-day { border-radius: 10px; padding: 6px 4px; text-align: center; display: grid; gap: 1px; font-size: 12px; border-top: 5px solid #cfe5cf; background: #f7f5ee; }
+.wx-day b { font-size: 13.5px; }
+.wx-day small { color: #555; font-size: 11px; }
+.wx-day em { font-style: normal; font-weight: 700; }
+.wx-day.risk-hi { border-top-color: var(--flamingo-ink); }
+.wx-day.risk-hi em { color: var(--flamingo-ink); }
+.wx-day.risk-mid { border-top-color: #e8b23a; }
+.wx-foot, .div-foot { font-size: 12px; color: #555; margin: 10px 0 0; }
+.hot-thr { font-size: 13.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.hot-thr input { width: 58px; padding: 4px 6px; border: 2px solid var(--jungle); border-radius: 8px; font: inherit; }
+.hot-alert { background: var(--flamingo-ink); color: #fff; border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+.hot-ok { background: #eef7ef; color: #17321d; border-radius: 12px; padding: 10px 12px; }
+.hot-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: 13.5px; }
+.hot-list li { border-left: 5px solid #c9c2ad; padding: 4px 10px; }
+.hot-list li.over { border-left-color: var(--flamingo-ink); background: #fff0f5; }
+.hot-sp { font-size: 13px; margin: 10px 0 0; }
+.mon-hot { fill: rgba(232, 178, 58, .35); stroke: #b07a00; stroke-width: .3; }
+.mon-hot.over { fill: rgba(184, 22, 79, .28); stroke: var(--flamingo-ink); }
+.div-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.div-kpis div { background: #f4efe3; border-radius: 12px; padding: 8px 10px; }
+.div-kpis b { display: block; font: 800 30px/1 Anybody, sans-serif; font-stretch: 72%; color: var(--jungle); }
+.div-kpis span { font-size: 12.5px; color: #555; }
+.div-verdict { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; font-size: 14px; }
+.div-lo { background: #fff0f5; } .div-mid { background: #fdf3dc; } .div-hi { background: #eef7ef; }
+.div-threat { font-size: 13.5px; margin: 8px 0 0; }
+.sim-tag { font: 700 11px/1 Figtree, sans-serif; background: #e8b23a; color: #2b1d00; border-radius: 999px; padding: 3px 8px; vertical-align: middle; letter-spacing: 0; }
+.sensors { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.sensor { border: 2px solid #cfe5cf; border-radius: 12px; padding: 8px 10px; display: grid; gap: 2px; }
+.sensor.warn { border-color: #e8b23a; background: #fffaf0; }
+.sensor-k { font-size: 12.5px; color: #555; }
+.sensor b { font: 800 26px/1.05 Anybody, sans-serif; font-stretch: 72%; color: var(--jungle); }
+.sensor b small { font: 600 13px Figtree, sans-serif; }
+.sensor-st { font-size: 12px; font-weight: 700; }
+.sensor-st small { font-weight: 400; color: #666; }
+.sensor svg { width: 100%; height: 24px; }
+.sensor polyline { fill: none; stroke: var(--jungle); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.sensor.warn polyline { stroke: #b07a00; }
+@media (max-width: 860px) {
+  .mon-grid-2 { grid-template-columns: 1fr; }
+  .wx-now { grid-template-columns: repeat(2, 1fr); }
+  .wx-days { grid-template-columns: repeat(4, 1fr); }
+}
+.wx-day .wx-who { color: #333; font-size: 10.5px; line-height: 1.2; }

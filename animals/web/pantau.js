@@ -273,7 +273,7 @@
             </tr>`).join("")
         : `<tr><td colspan="6" class="muted">Belum ada temuan. Pindai foto di bagian atas.</td></tr>`;
     }
-    renderMap(list);
+    renderMap(list).then(() => document.dispatchEvent(new CustomEvent("faunamonitor:render", { detail: list })));
   }
 
   // ---------- Aksi ----------
@@ -286,7 +286,7 @@
   // Data contoh untuk demo/presentasi (ditandai "contoh" di tabel dan CSV).
   const DEMO = [
     ["Tikus Sawah / Tikus Got", "Rattus norvegicus", "Mamalia", true, "Hama Pemukiman, Gudang & Vektor Penyakit", -6.305, 107.297, 0],
-    ["Keong Mas", "Pomacea canaliculata", "Invertebrata", true, "Hama Padi & Invasif Lahan Basah (IUCN GISD 100)", -6.321, 107.334, 0],
+    ["Keong Mas", "Pomacea canaliculata", "Invertebrata", true, "Hama Padi & Invasif Lahan Basah (IUCN GISD 100)", -6.312, 107.305, 0],
     ["Wereng Cokelat", "Nilaparvata lugens", "Invertebrata", true, "Hama Padi Paling Merusak di Asia (FAO)", -6.298, 107.311, 1],
     ["Capung", "Anisoptera", "Invertebrata", false, "", -6.31, 107.32, 1],
     ["Katak Lembu (Bullfrog)", "Lithobates catesbeianus", "Amfibi", true, "Spesies Invasif (IUCN GISD 100)", -7.25, 112.75, 2],
@@ -352,7 +352,7 @@
     if (el) { el.textContent = msg; setTimeout(() => { el.textContent = ""; }, 6000); }
   }
 
-  window.FaunaMonitor = { enrich, record, render, handlingHtml };
+  window.FaunaMonitor = { enrich, record, render, handlingHtml, handlingSteps, load, project };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

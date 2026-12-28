@@ -3,3 +3,5 @@
 animals/android/app/src/main/assets/faunascan_int8.tflite !filter !diff !merge binary
 animals/models/custom/*.onnx !filter !diff !merge binary
 animals/web/models/custom/*.onnx !filter !diff !merge binary
+animals/models/daun/*.onnx !filter !diff !merge binary
+animals/web/models/daun/*.onnx !filter !diff !merge binary

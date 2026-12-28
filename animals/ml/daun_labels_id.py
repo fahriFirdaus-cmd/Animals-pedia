@@ -76,7 +76,7 @@ CLASSES = [
 assert len(CLASSES) == 38
 
 
-def labels_json():
+def labels_json(include_not_leaf=False):
     out = []
     for i, (cid, crop, cond, cause, advice) in enumerate(CLASSES):
         healthy = cond == "Sehat"
@@ -88,5 +88,15 @@ def labels_json():
             "fact": f"Kelas PlantVillage: {cid}.",
             "advice": advice,
             "sources": "PlantVillage (Hughes & Salathé, 2015); Mohanty dkk. 2016",
+        })
+    if include_not_leaf:
+        # Kelas penolak: foto yang bukan daun tanaman (dilatih dari contoh gambar ImageNet non-tumbuhan)
+        out.append({
+            "index": len(out), "id": "not_leaf", "group": "-", "crop": "-", "condition": "Bukan daun",
+            "name": "Bukan foto daun", "latin": "-", "healthy": False, "is_pest": False, "is_disease": False,
+            "not_leaf": True, "iucn": "-", "habitat": "-", "diet": "-",
+            "fact": "Foto ini tidak terlihat seperti daun tanaman.",
+            "advice": "Foto satu helai daun dari dekat, dengan latar polos dan cahaya terang. Untuk satwa, pakai model FaunaScan.",
+            "sources": "-",
         })
     return out

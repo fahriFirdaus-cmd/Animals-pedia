@@ -273,7 +273,7 @@ async function checkDaunAvailable() {
     if (!res.ok) throw new Error(String(res.status));
     const meta = await res.json();
     opt.disabled = false;
-    if (note) note.textContent = `${meta.num_total_outputs || 38} kelas · 14 tanaman · INT8`;
+    if (note) note.textContent = `${(meta.not_leaf_index ?? meta.num_total_outputs) || 38} kelas · 14 tanaman · INT8`;
   } catch {
     opt.disabled = true;
     if (opt.checked) document.querySelector('input[name="model"][value="custom"]').checked = true;
@@ -286,7 +286,7 @@ async function classifyDaunInBrowser(imgEl, t0) {
   if (imgEl.decode) await imgEl.decode().catch(() => {});
   const r = await model.predictImage(imgEl, 3);
   const L = r.label;
-  const top3 = r.top.map((t) => ({ label: t.label.name, group: "Tumbuhan", latin: t.label.latin, iucn: "-", confidence: t.confidence }));
+  const top3 = r.top.map((t) => ({ label: t.label.name, group: t.label.not_leaf ? "-" : "Tumbuhan", latin: t.label.latin, iucn: "-", confidence: t.confidence }));
   const base = {
     scan_id: `daun_${Date.now()}`,
     verified_match: false,
@@ -303,11 +303,12 @@ async function classifyDaunInBrowser(imgEl, t0) {
     is_venomous: false,
     links: [],
   };
-  if (!r.recognized) {
+  if (L.not_leaf || !r.recognized) {
+    const notLeaf = Boolean(L.not_leaf);
     return {
       ...base,
       class_id: "unknown",
-      label: "Belum Yakin",
+      label: notLeaf ? "Bukan Foto Daun" : "Belum Yakin",
       name_en: "Not confident",
       group: "-",
       class_latin: "-",
@@ -315,7 +316,9 @@ async function classifyDaunInBrowser(imgEl, t0) {
       iucn: "-",
       is_pest: false,
       recognized: false,
-      fact: `Keyakinan ${(r.confidence * 100).toFixed(1)}% di bawah ambang ${(r.threshold * 100).toFixed(0)}%. Dugaan terdekat: ${L.name}.`,
+      fact: notLeaf
+        ? "DaunScan menilai foto ini bukan daun tanaman (misalnya satwa, benda, atau pemandangan)."
+        : `Keyakinan ${(r.confidence * 100).toFixed(1)}% di bawah ambang ${(r.threshold * 100).toFixed(0)}%. Dugaan terdekat: ${L.name}.`,
       advice: "Foto satu helai daun dari dekat, dengan latar polos dan cahaya terang, lalu coba lagi. Model ini hanya mengenal 14 tanaman PlantVillage.",
       auto_search: { triggered: false, filename_query: "", local_results: [], external_results: [] },
     };
@@ -1054,7 +1057,9 @@ function renderResult(r, roundTrip) {
     !r.recognized && r.suspected_group && r.suspected_group !== "-"
       ? ` Kemungkinan kelompok: <b>${GROUP_ICONS[r.suspected_group] || "🐾"} ${esc(r.suspected_group)} (${pct(r.suspected_group_conf || 0)})</b>.`
       : "";
-  const lowConf = !r.recognized
+  const lowConf = !r.recognized && r.model === "daun"
+    ? `<p class="muted">⚠️ ${esc(r.fact)} ${esc(r.advice)}</p>`
+    : !r.recognized
     ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}${r.model === "custom" || r.model === "daun" ? ` di bawah ambang ${pct(r.threshold || 0)}` : `, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>`}).${r.model === "daun" ? " DaunScan hanya mengenal 38 kondisi daun dari 14 tanaman." : r.model === "custom" ? " Model FaunaScan hanya mengenal 36 spesies; coba juga model MobileNetV2 ImageNet." : groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
     : r.verified_match
     ? `<p class="verified-note">✅ Teridentifikasi melalui <b>Verifikasi Pengguna &amp; Memori Visual</b>.</p>`

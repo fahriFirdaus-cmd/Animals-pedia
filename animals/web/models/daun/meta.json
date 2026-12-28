@@ -1,0 +1,13 @@
+{
+  "app": "DaunScan",
+  "mode": "custom_daun",
+  "model_onnx": "daunscan_int8.onnx",
+  "input_layout": "NHWC",
+  "preprocess": "raw255",
+  "num_total_outputs": 39,
+  "not_leaf_index": 38,
+  "threshold": 0.7,
+  "img_size": 224,
+  "dataset": "PlantVillage (GitHub spMohanty/PlantVillage-Dataset, raw/color)",
+  "metode": "linear probe: fitur backbone MobileNetV2 INT8 FaunaScan + regresi logistik multinomial"
+}

@@ -34,6 +34,9 @@
   /** Tambahkan penanda invasif untuk spesies model kustom bila relevan. */
   function enrich(r) {
     if (!r || !r.recognized || r.is_pest) return r;
+    if (r.group === "Tumbuhan" && r.is_disease) {
+      return { ...r, is_pest: true, pest_type: `Penyakit tanaman ${r.disease_crop || ""}`.trim(), countries: [] };
+    }
     const info = INVASIVE[String(r.latin || "").toLowerCase()];
     if (!info) return r;
     return { ...r, is_pest: true, pest_type: info.pest_type, countries: info.countries, invasive_note: info.note };
@@ -42,6 +45,14 @@
   // ---------- Saran penanganan ramah lingkungan (Pengendalian Hama Terpadu) ----------
   function handlingSteps(r) {
     const t = `${r.pest_type || ""} ${r.label || ""} ${r.group || ""}`.toLowerCase();
+    if (r.group === "Tumbuhan" || /penyakit tanaman/.test(t)) {
+      return [
+        ["Sanitasi", "Petik dan musnahkan daun/tanaman bergejala (bakar atau kubur), jangan dijadikan kompos."],
+        ["Kurangi kelembapan", "Atur jarak tanam, pangkas agar sirkulasi udara baik, siram di pangkal tanaman bukan di daun."],
+        ["Budidaya", "Rotasi tanaman, pakai benih/bibit sehat dan varietas tahan, pupuk berimbang."],
+        ["Hayati & nabati", "Gunakan agens hayati (Trichoderma, Bacillus) atau pestisida nabati; fungisida/bakterisida kimia paling akhir sesuai label dan saran PPL."],
+      ];
+    }
     if (/nyamuk|malaria|vektor penyakit medis/.test(t)) {
       return [
         ["Kuras & tutup", "Kuras bak air seminggu sekali dan tutup rapat tempat penampungan air (gerakan 3M)."],
@@ -225,7 +236,7 @@
               <span>${esc(r.pest_type)}</span>
               <small>${new Date(r.t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}${r.lat != null ? ` · ${r.lat}, ${r.lon}` : ""}${r.demo ? " · data contoh" : ""}</small>
             </li>`).join("")
-        : `<li class="mon-ok">✅ Belum ada hama atau spesies invasif terdeteksi.</li>`;
+        : `<li class="mon-ok">✅ Belum ada hama, penyakit, atau spesies invasif terdeteksi.</li>`;
     }
 
     // Per kelompok

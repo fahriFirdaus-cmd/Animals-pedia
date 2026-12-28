@@ -210,7 +210,7 @@
 
   // ================= 3. Indeks keanekaragaman =================
   function diversity(list) {
-    const rec = list.filter((r) => r.recognized);
+    const rec = list.filter((r) => r.recognized && r.group !== "Tumbuhan"); // indeks keanekaragaman fauna
     const counts = {};
     rec.forEach((r) => { counts[r.latin || r.name] = counts[r.latin || r.name] || { n: 0, name: r.name, threat: r.threat, pest: r.pest }; counts[r.latin || r.name].n += 1; });
     const N = rec.length, S = Object.keys(counts).length;

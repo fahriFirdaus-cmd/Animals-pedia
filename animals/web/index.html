@@ -170,6 +170,10 @@
               <input type="radio" name="model" value="imagenet" />
               <span><b>MobileNetV2 ImageNet</b><small>398 kelas hewan · pretrained</small></span>
             </label>
+            <label>
+              <input type="radio" name="model" value="daun" disabled />
+              <span><b>DaunScan (penyakit daun)</b><small id="daun-note">memeriksa model…</small></span>
+            </label>
           </fieldset>
 
           <div id="group-pills" class="group-pills"></div>
@@ -323,13 +327,13 @@
       </div>
       <div class="mon-kpis">
         <div class="mon-kpi"><b id="mon-total">0</b><span>temuan</span></div>
-        <div class="mon-kpi pest"><b id="mon-pest">0</b><span>hama / invasif</span></div>
+        <div class="mon-kpi pest"><b id="mon-pest">0</b><span>hama, penyakit &amp; invasif</span></div>
         <div class="mon-kpi threat"><b id="mon-threat">0</b><span>satwa terancam</span></div>
         <div class="mon-kpi danger"><b id="mon-danger">0</b><span>satwa berbahaya</span></div>
       </div>
       <div class="mon-grid">
         <div class="mon-panel mon-alert-panel">
-          <h3>Hama terdeteksi</h3>
+          <h3>Hama &amp; penyakit terdeteksi</h3>
           <ul id="mon-alerts" class="mon-alerts"></ul>
         </div>
         <div class="mon-panel mon-map-panel">
@@ -469,10 +473,10 @@
   </footer>
 
   <script src="/static/faunascan-model.js?v=1"></script>
-  <script src="/static/pantau.js?v=3"></script>
-  <script src="/static/pantau-plus.js?v=3"></script>
+  <script src="/static/pantau.js?v=4"></script>
+  <script src="/static/pantau-plus.js?v=4"></script>
   <script src="/static/agri.js?v=1"></script>
   <script src="/static/community.js?v=1"></script>
-  <script src="/static/app.js?v=19"></script>
+  <script src="/static/app.js?v=20"></script>
 </body>
 </html>

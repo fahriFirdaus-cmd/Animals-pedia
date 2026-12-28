@@ -23,6 +23,7 @@ const GROUP_ICONS = {
   Amfibi: "🐸",
   Ikan: "🦈",
   Invertebrata: "🦋",
+  Tumbuhan: "🌿",
 };
 
 const GROUP_FALLBACK_PHOTOS = {
@@ -242,6 +243,105 @@ async function getCustomModel() {
     });
   }
   return customModelPromise;
+}
+
+// --- DaunScan: model penyakit daun PlantVillage 38 kelas (ONNX INT8), dimuat bila file modelnya tersedia ---
+const DAUN_MODEL_URL = "/static/models/daun";
+let daunModelPromise = null;
+
+async function getDaunModel() {
+  if (!daunModelPromise) {
+    daunModelPromise = (async () => {
+      await getCustomModel().catch(() => {}); // memastikan onnxruntime-web sudah dimuat
+      if (!window.ort) {
+        await loadExternalScript(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/ort.min.js`);
+        window.ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+        window.ort.env.wasm.numThreads = 1;
+      }
+      return window.FaunaScanModel.load(window.ort, DAUN_MODEL_URL);
+    })().catch((err) => { daunModelPromise = null; throw err; });
+  }
+  return daunModelPromise;
+}
+
+async function checkDaunAvailable() {
+  const opt = document.querySelector('input[name="model"][value="daun"]');
+  if (!opt) return;
+  const note = document.getElementById("daun-note");
+  try {
+    const res = await fetch(`${DAUN_MODEL_URL}/meta.json`, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    const meta = await res.json();
+    opt.disabled = false;
+    if (note) note.textContent = `${meta.num_total_outputs || 38} kelas · 14 tanaman · INT8`;
+  } catch {
+    opt.disabled = true;
+    if (opt.checked) document.querySelector('input[name="model"][value="custom"]').checked = true;
+    if (note) note.textContent = "model belum dipasang";
+  }
+}
+
+async function classifyDaunInBrowser(imgEl, t0) {
+  const model = await getDaunModel();
+  if (imgEl.decode) await imgEl.decode().catch(() => {});
+  const r = await model.predictImage(imgEl, 3);
+  const L = r.label;
+  const top3 = r.top.map((t) => ({ label: t.label.name, group: "Tumbuhan", latin: t.label.latin, iucn: "-", confidence: t.confidence }));
+  const base = {
+    scan_id: `daun_${Date.now()}`,
+    verified_match: false,
+    model: "daun",
+    model_label: `DaunScan INT8 (${(model.modelBytes / 1e6).toFixed(2)} MB) di browser`,
+    preprocess_ms: Math.round(r.preprocess_ms),
+    inference_ms: Math.round(r.inference_ms),
+    total_ms: Math.round(performance.now() - t0),
+    threshold: r.threshold,
+    confidence: r.confidence,
+    top3,
+    animal_mass: 1,
+    is_dangerous: false,
+    is_venomous: false,
+    links: [],
+  };
+  if (!r.recognized) {
+    return {
+      ...base,
+      class_id: "unknown",
+      label: "Belum Yakin",
+      name_en: "Not confident",
+      group: "-",
+      class_latin: "-",
+      latin: "-",
+      iucn: "-",
+      is_pest: false,
+      recognized: false,
+      fact: `Keyakinan ${(r.confidence * 100).toFixed(1)}% di bawah ambang ${(r.threshold * 100).toFixed(0)}%. Dugaan terdekat: ${L.name}.`,
+      advice: "Foto satu helai daun dari dekat, dengan latar polos dan cahaya terang, lalu coba lagi. Model ini hanya mengenal 14 tanaman PlantVillage.",
+      auto_search: { triggered: false, filename_query: "", local_results: [], external_results: [] },
+    };
+  }
+  return {
+    ...base,
+    class_id: L.id,
+    label: L.name,
+    name_en: L.id.replace(/_+/g, " "),
+    group: "Tumbuhan",
+    crop: L.crop,
+    class_latin: L.crop,
+    latin: L.latin,
+    iucn: L.healthy ? "Sehat" : "Penyakit",
+    is_pest: false,
+    is_disease: Boolean(L.is_disease),
+    disease_crop: L.crop,
+    pest_type: "-",
+    countries: [],
+    habitat: `Tanaman ${L.crop}`,
+    diet: "-",
+    fact: L.healthy ? `Daun ${L.crop.toLowerCase()} tampak sehat.` : `Gejala ${L.condition.toLowerCase()} pada ${L.crop.toLowerCase()}, disebabkan ${L.latin}.`,
+    advice: L.advice,
+    sources: L.sources,
+    recognized: true,
+  };
 }
 
 async function classifyCustomInBrowser(imgEl, filename, t0) {
@@ -841,7 +941,7 @@ async function analyzeSelected() {
   const t0 = performance.now();
   try {
     let r = null;
-    if (SERVER_MODE !== "static_only") {
+    if (SERVER_MODE !== "static_only" && selectedModel() !== "daun") {
       try {
         const res = await fetch(`${API}/api/predict?model=${selectedModel()}`, { method: "POST", body: fd });
         if (res.ok) {
@@ -852,7 +952,9 @@ async function analyzeSelected() {
     }
     if (!r) {
       $("btn").textContent = "Memuat model Browser AI…";
-      r = selectedModel() === "custom"
+      r = selectedModel() === "daun"
+        ? await classifyDaunInBrowser($("preview"), t0)
+        : selectedModel() === "custom"
         ? await classifyCustomInBrowser($("preview"), selected.name, t0)
         : await classifyInBrowser($("preview"), selected.name, t0);
       recordLocalStat(r, selected.name);
@@ -953,7 +1055,7 @@ function renderResult(r, roundTrip) {
       ? ` Kemungkinan kelompok: <b>${GROUP_ICONS[r.suspected_group] || "🐾"} ${esc(r.suspected_group)} (${pct(r.suspected_group_conf || 0)})</b>.`
       : "";
   const lowConf = !r.recognized
-    ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}${r.model === "custom" ? ` di bawah ambang ${pct(r.threshold || 0)}` : `, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>`}).${r.model === "custom" ? " Model FaunaScan hanya mengenal 36 spesies; coba juga model MobileNetV2 ImageNet." : groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
+    ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}${r.model === "custom" || r.model === "daun" ? ` di bawah ambang ${pct(r.threshold || 0)}` : `, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>`}).${r.model === "daun" ? " DaunScan hanya mengenal 38 kondisi daun dari 14 tanaman." : r.model === "custom" ? " Model FaunaScan hanya mengenal 36 spesies; coba juga model MobileNetV2 ImageNet." : groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
     : r.verified_match
     ? `<p class="verified-note">✅ Teridentifikasi melalui <b>Verifikasi Pengguna &amp; Memori Visual</b>.</p>`
     : r.confidence < 0.55
@@ -965,13 +1067,13 @@ function renderResult(r, roundTrip) {
     <div class="res-badges">
       <span class="badge">${icon} ${esc(r.group)} (${esc(r.class_latin)})</span>
       ${r.recognized ? (r.is_dangerous ? dangerBadgeHtml(r) : "") : ""}
-      ${r.recognized ? (r.is_pest ? `<span class="pest-badge">⚠️ HAMA / INVASIF</span>` : `<span class="iucn ${iucnClass(r.iucn)}">${esc(r.iucn)}</span>`) : ""}
+      ${r.recognized ? (r.is_pest ? `<span class="pest-badge">${r.is_disease ? "🍂 PENYAKIT TANAMAN" : "⚠️ HAMA / INVASIF"}</span>` : `<span class="iucn ${iucnClass(r.iucn)}">${esc(r.iucn)}</span>`) : ""}
       ${r.verified_match ? `<span class="ver-badge">✅ Terverifikasi</span>` : ""}
     </div>
     <div class="label">${esc(r.label)}</div>
     <div class="latin">${esc(r.latin)} ${r.name_en && r.name_en !== r.label ? `· ${esc(r.name_en)}` : ""} · ${esc(r.iucn)}</div>
     <div class="conf"><div style="width:${Math.min(100, r.confidence * 100).toFixed(1)}%"></div></div>
-    <div class="muted">Keyakinan spesies: <b>${pct(r.confidence)}</b>${r.model === "custom" ? ` · Ambang: <b>${pct(r.threshold || 0)}</b>` : ` · Skor domain fauna: <b>${pct(r.animal_mass || 0)}</b>`}</div>
+    <div class="muted">Keyakinan ${r.model === "daun" ? "diagnosis" : "spesies"}: <b>${pct(r.confidence)}</b>${r.model === "custom" || r.model === "daun" ? ` · Ambang: <b>${pct(r.threshold || 0)}</b>` : ` · Skor domain fauna: <b>${pct(r.animal_mass || 0)}</b>`}</div>
     ${lowConf}
     ${
       r.recognized && r.is_dangerous
@@ -981,9 +1083,9 @@ function renderResult(r, roundTrip) {
     ${
       r.recognized
         ? `<div class="facts-box">
-             ${r.is_pest ? `<div><b>⚠️ Kategori Hama:</b> ${esc(r.pest_type)} (${esc((r.countries || []).join(", "))})</div>` : ""}
+             ${r.is_pest ? `<div><b>${r.is_disease ? "🍂 Penyakit" : "⚠️ Kategori Hama"}:</b> ${esc(r.pest_type)}${(r.countries || []).length ? ` (${esc(r.countries.join(", "))})` : ""}</div>` : ""}
              <div><b>🌍 Habitat:</b> ${esc(r.habitat)}</div>
-             <div><b>🍃 Diet:</b> ${esc(r.diet)}</div>
+             ${r.diet && r.diet !== "-" ? `<div><b>🍃 Diet:</b> ${esc(r.diet)}</div>` : ""}
              <div><b>📚 Fakta Jurnal &amp; NatGeo:</b> ${esc(r.fact)}</div>
            </div>`
         : ""
@@ -1002,7 +1104,7 @@ function renderResult(r, roundTrip) {
            </details>`
         : renderAutoSearchSection(r)
     }
-    <div class="top3"><b style="font-size:13px">Top-3 kandidat satwa</b>
+    <div class="top3"><b style="font-size:13px">Top-3 kandidat ${r.model === "daun" ? "diagnosis" : "satwa"}</b>
       ${r.top3.map((t) => `<div><span>${GROUP_ICONS[t.group] || "🐾"} ${esc(t.label)} <small class="muted">(${esc(t.latin)})</small></span><span>${pct(t.confidence)}</span></div>`).join("")}
     </div>
     <div class="meta">${esc(modelLabel(r))} · Pra-proses ${r.preprocess_ms} ms · Inferensi ${r.inference_ms} ms ·
@@ -1383,3 +1485,5 @@ document.querySelectorAll("img[data-species-photo]").forEach(async (img) => {
   const url = await fetchSpeciesPhoto(latin, name || "");
   if (url) img.src = url;
 });
+
+checkDaunAvailable();

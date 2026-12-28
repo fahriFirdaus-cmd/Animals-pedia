@@ -142,6 +142,7 @@
           it.lon = Math.round(pos.coords.longitude * 1000) / 1000;
           save(l);
           render();
+          document.dispatchEvent(new CustomEvent("faunamonitor:located", { detail: it }));
         },
         () => { /* izin ditolak: catat tanpa lokasi */ },
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
@@ -352,7 +353,7 @@
     if (el) { el.textContent = msg; setTimeout(() => { el.textContent = ""; }, 6000); }
   }
 
-  window.FaunaMonitor = { enrich, record, render, handlingHtml, handlingSteps, load, project };
+  window.FaunaMonitor = { enrich, record, render, handlingHtml, handlingSteps, load, project, ensureMap };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

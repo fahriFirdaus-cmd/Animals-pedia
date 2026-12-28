@@ -1,0 +1,8 @@
+{
+  "name": "animals-pedia",
+  "private": true,
+  "description": "FaunaScan – Netlify Functions",
+  "dependencies": {
+    "@netlify/blobs": "8.2.0"
+  }
+}

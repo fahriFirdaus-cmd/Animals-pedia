@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Figtree:ital,wght@0,400;0,600;0,800;1,400&family=Gochi+Hand&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css?v=15" />
-  <link rel="stylesheet" href="/static/zoo.css?v=4" />
+  <link rel="stylesheet" href="/static/zoo.css?v=5" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦁</text></svg>" />
 </head>
 <body>
@@ -378,6 +378,43 @@
           <div id="sensor-body" class="sensors"></div>
         </div>
       </div>
+      <div class="mon-grid mon-grid-3">
+        <div class="mon-panel" id="cal-panel">
+          <div class="mon-panel-head">
+            <h3>Kalender tanam</h3>
+            <button type="button" id="cal-ics" class="mon-btn ghost sm">Simpan ke kalender (.ics)</button>
+          </div>
+          <div class="cal-form">
+            <label>Tanaman <select id="cal-crop"></select></label>
+            <label>Tanggal tanam <input type="date" id="cal-date" /></label>
+          </div>
+          <div id="cal-body"></div>
+        </div>
+        <div class="mon-panel" id="irr-panel" data-sim-live>
+          <div class="mon-panel-head">
+            <h3>Irigasi otomatis <span class="sim-tag">simulasi</span></h3>
+            <span>
+              <button type="button" id="irr-mode" class="mon-btn ghost sm" aria-pressed="true">Mode: otomatis</button>
+              <button type="button" id="irr-manual" class="mon-btn ghost sm">Nyalakan pompa</button>
+            </span>
+          </div>
+          <p class="mon-hint">Pompa dinyalakan dari sensor kelembapan tanah (simulasi) dan prakiraan hujan. Target mengikuti tanaman di kalender tanam.</p>
+          <div id="irr-body"></div>
+        </div>
+      </div>
+      <div class="mon-panel mon-com" id="com-panel">
+        <div class="mon-panel-head">
+          <h3>Peta bersama</h3>
+          <span class="com-tools">
+            <label><input type="radio" name="com-filter" value="all" checked /> Semua</label>
+            <label><input type="radio" name="com-filter" value="pest" /> Hama saja</label>
+            <button type="button" id="com-reload" class="mon-btn ghost sm">Muat ulang</button>
+          </span>
+        </div>
+        <label class="mon-geo com-share"><input type="checkbox" id="com-share" /> Bagikan temuanku ke peta bersama</label>
+        <p class="mon-hint">Tanpa nama atau akun. Yang dikirim hanya nama satwa, status hama, keyakinan, dan lokasi yang dibulatkan sekitar 1 km. Data contoh tidak ikut dikirim. <span id="com-msg" role="status"></span></p>
+        <div id="com-body"><p class="muted">Memuat peta bersama…</p></div>
+      </div>
       <div class="mon-panel mon-table-wrap">
         <h3>Temuan terbaru</h3>
         <table class="mon-table">
@@ -432,8 +469,10 @@
   </footer>
 
   <script src="/static/faunascan-model.js?v=1"></script>
-  <script src="/static/pantau.js?v=2"></script>
-  <script src="/static/pantau-plus.js?v=2"></script>
+  <script src="/static/pantau.js?v=3"></script>
+  <script src="/static/pantau-plus.js?v=3"></script>
+  <script src="/static/agri.js?v=1"></script>
+  <script src="/static/community.js?v=1"></script>
   <script src="/static/app.js?v=19"></script>
 </body>
 </html>

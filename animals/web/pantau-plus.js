@@ -83,6 +83,7 @@
       const res = await fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(to));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       weather = await res.json();
+      document.dispatchEvent(new CustomEvent("faunamonitor:weather", { detail: weather }));
       renderWeather();
       sensors.syncWithWeather();
     } catch (e) {
@@ -250,13 +251,20 @@
       { id: "soil_ph", name: "pH tanah", unit: "", v: 6.2, min: 4, max: 8.5, step: 0.03, ok: [5.5, 7.0], dp: 1 },
       { id: "light", name: "Cahaya", unit: "klux", v: 40, min: 0, max: 110, step: 2.5, ok: [20, 100], dp: 0 },
     ];
-    let timer = null, running = true, visible = false;
+    let timer = null, running = true;
+    const seen = new Set();
+    const hooks = [];
     const hist = Object.fromEntries(defs.map((d) => [d.id, []]));
+    const byId = (id) => defs.find((d) => d.id === id);
 
     function tick() {
       defs.forEach((d) => {
+        if (d.external) return; // dikendalikan modul lain (mis. irigasi)
         const target = d.target ?? d.v;
         d.v += (Math.random() - 0.5) * 2 * d.step + (target - d.v) * 0.05;
+      });
+      hooks.forEach((fn) => { try { fn(byId); } catch (e) { console.warn(e); } });
+      defs.forEach((d) => {
         d.v = Math.min(d.max, Math.max(d.min, d.v));
         hist[d.id].push(d.v);
         if (hist[d.id].length > 30) hist[d.id].shift();
@@ -294,7 +302,7 @@
     function schedule() {
       clearInterval(timer);
       timer = null;
-      if (running && visible && !document.hidden) timer = setInterval(tick, 3000);
+      if (running && seen.size && !document.hidden) timer = setInterval(tick, 3000);
       const b = $("sensor-toggle");
       if (b) b.textContent = running ? "Jeda simulasi" : "Lanjutkan simulasi";
     }
@@ -308,8 +316,13 @@
       light.target = light.v = h >= 6 && h <= 18 ? 30 + 60 * Math.sin(((h - 6) / 12) * Math.PI) : 0.5;
       for (let i = 0; i < 12; i++) tick();
       if ("IntersectionObserver" in window) {
-        new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); schedule(); }).observe(panel);
-      } else { visible = true; }
+        const io = new IntersectionObserver((es) => {
+          es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+          schedule();
+        });
+        io.observe(panel);
+        document.querySelectorAll("[data-sim-live]").forEach((el) => io.observe(el));
+      } else { seen.add(panel); }
       document.addEventListener("visibilitychange", schedule);
       $("sensor-toggle")?.addEventListener("click", () => { running = !running; schedule(); });
       schedule();
@@ -326,7 +339,9 @@
     }
 
     const snapshot = () => defs.map((d) => ({ name: d.name, value: d.v.toFixed(d.dp) + (d.unit ? " " + d.unit : ""), status: status(d)[0], ideal: `${d.ok[0]}–${d.ok[1]}` }));
-    return { init, syncWithWeather, snapshot };
+    const onTick = (fn) => hooks.push(fn);
+    const isRunning = () => running;
+    return { init, syncWithWeather, snapshot, onTick, byId, isRunning, redraw: () => draw() };
   })();
 
   // ================= 4b. Laporan siap cetak =================
@@ -390,6 +405,7 @@ ${pestSpecies.length ? pestSpecies.map((p) => `<p><b>${esc(p.name)}</b> <i>${esc
 ${sensors.snapshot().map((s) => row([esc(s.name), esc(s.value), esc(s.status), esc(s.ideal)])).join("")}
 </table>
 <p class="note">Nilai sensor adalah simulasi untuk demonstrasi, belum dari alat sensor sungguhan.</p>
+${agriSection()}
 
 <h2>7. Daftar temuan</h2>
 <table><tr><th>Waktu</th><th>Satwa</th><th>Kelompok</th><th>Status</th><th>Yakin</th><th>Lokasi</th></tr>
@@ -398,6 +414,24 @@ ${list.slice(0, 50).map((r) => row([new Date(r.t).toLocaleString("id-ID", { date
 ${list.some((r) => r.demo) ? `<p class="note">Baris bertanda "(contoh)" adalah data contoh untuk demonstrasi.</p>` : ""}
 <p class="note">Identifikasi oleh model AI FaunaScan (MobileNetV2 INT8) dapat keliru; pastikan temuan penting diverifikasi oleh petugas.</p>
 </body></html>`;
+  }
+
+  function agriSection() {
+    const A = window.FaunaAgri;
+    if (!A) return "";
+    let cal = null;
+    try { cal = JSON.parse(localStorage.getItem("faunascan_calendar") || "null"); } catch { cal = null; }
+    const irr = A.irrigation.state();
+    let html = `<h2>6b. Kalender tanam &amp; irigasi (simulasi)</h2>`;
+    if (cal && A.CROPS[cal.crop]) {
+      const ev = A.schedule(cal.crop, new Date(cal.date));
+      html += `<p>Tanaman: <b>${esc(A.CROPS[cal.crop].name)}</b>, tanam ${new Date(cal.date).toLocaleDateString("id-ID", { dateStyle: "long" })}.</p>
+<table><tr><th>Tanggal</th><th>Kegiatan</th></tr>${ev.map((e) => `<tr><td>${e.date.toLocaleDateString("id-ID", { dateStyle: "medium" })}</td><td>${esc(e.label)}</td></tr>`).join("")}</table>`;
+    } else {
+      html += `<p class="note">Kalender tanam belum diisi.</p>`;
+    }
+    html += `<p>Irigasi: mode ${irr.auto ? "otomatis" : "manual"}, pompa ${irr.pump ? "menyala" : "mati"}, air terpakai ${irr.liters.toLocaleString("id-ID")} L (simulasi).</p>`;
+    return html;
   }
 
   function printReport() {
@@ -434,7 +468,7 @@ ${list.some((r) => r.demo) ? `<p class="note">Baris bertanda "(contoh)" adalah d
     fetchWeather();
   }
 
-  window.FaunaMonitorPlus = { buildReport, pestRisks, diversity, hotspots };
+  window.FaunaMonitorPlus = { buildReport, pestRisks, diversity, hotspots, sensors, dayStats, getWeather: () => weather, getLocation: () => weatherLoc };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

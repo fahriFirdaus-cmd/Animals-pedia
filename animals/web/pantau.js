@@ -1,4 +1,4 @@
-/* FaunaScan Pantau: dashboard pemantauan hama & lingkungan + saran penanganan ramah lingkungan.
+/* Pemantauan Lingkungan – Pantau: dashboard pemantauan hama & lingkungan + saran penanganan ramah lingkungan.
  *
  * Setiap hasil pindai dicatat di perangkat ini (localStorage). Lokasi hanya dicatat bila pengguna
  * mengaktifkannya, dibulatkan ke 3 desimal (sekitar 100 m). Data bisa diunduh sebagai CSV.

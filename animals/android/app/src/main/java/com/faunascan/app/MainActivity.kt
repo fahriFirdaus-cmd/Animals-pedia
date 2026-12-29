@@ -228,7 +228,7 @@ fun FaunaScanScreen(classifier: AnimalClassifier) {
                 .padding(20.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("🦁 FaunaScan", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text("🌿 Pemantauan Lingkungan", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 30.sp)
                 Text("Penjelajah Satwa Cilik", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Foto hewan, lalu aku tebak namanya! 🔍",
@@ -494,7 +494,7 @@ fun ExpertPanel(
     KidCard(Color.White) {
         Text("🔬 Detail teknis", fontWeight = FontWeight.Bold, color = Ink)
         Text(
-            if (customModel) "Model: FaunaScan MobileNetV2 fine-tuned, INT8 (TFLite), $classCount spesies, berjalan offline di perangkat."
+            if (customModel) "Model: satwa MobileNetV2 fine-tuned, INT8 (TFLite), $classCount spesies, berjalan offline di perangkat."
             else "Model: MobileNetV2 ImageNet (TFLite), $classCount kelas hewan, berjalan offline di perangkat.",
             fontSize = 13.sp, color = Soft,
         )

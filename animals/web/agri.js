@@ -1,4 +1,4 @@
-/* FaunaScan Agri: kalender tanam & irigasi otomatis (simulasi).
+/* Pemantauan Lingkungan – Agri: kalender tanam & irigasi otomatis (simulasi).
  * Bergantung pada pantau-plus.js (window.FaunaMonitorPlus) untuk cuaca dan sensor.
  */
 (function () {
@@ -196,7 +196,7 @@
     const d8 = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
     const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
     const escI = (s) => String(s).replace(/[\\,;]/g, (m) => "\\" + m);
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FaunaScan//Kalender Tanam//ID", "CALSCALE:GREGORIAN"];
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pemantauan Lingkungan//Kalender Tanam//ID", "CALSCALE:GREGORIAN"];
     schedule(crop, date).forEach((e, i) => {
       lines.push("BEGIN:VEVENT", `UID:faunascan-${crop}-${d8(date)}-${i}@animalspeida`, `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${d8(e.date)}`, `DTEND;VALUE=DATE:${d8(addDays(e.date, 1))}`,

@@ -1,4 +1,4 @@
-// FaunaScan Web Dashboard – Model FaunaScan INT8 (onnxruntime-web / FastAPI) + MobileNetV2 ImageNet (TF.js) + Netlify Serverless
+// Pemantauan Lingkungan – Web Dashboard: Model Satwa INT8 (onnxruntime-web / FastAPI) + MobileNetV2 ImageNet (TF.js) + Netlify Serverless
 const $ = (id) => document.getElementById(id);
 let API = (localStorage.getItem("faunascan_remote_api") || "").replace(/\/$/, "");
 let SERVER_MODE = "unknown";
@@ -362,14 +362,14 @@ async function classifyCustomInBrowser(imgEl, filename, t0) {
     total_ms: Math.round(performance.now() - t0),
     threshold: r.threshold,
     model: "custom",
-    model_label: `Model FaunaScan INT8 (${(model.modelBytes / 1e6).toFixed(2)} MB) di browser`,
+    model_label: `Model Satwa INT8 (${(model.modelBytes / 1e6).toFixed(2)} MB) di browser`,
   };
   if (r.recognized) {
     // Atribut bahaya/hama diambil dari ensiklopedia bila spesies yang sama ada di sana.
     const cat = allLabels.find((l) => normName(l.latin) === normName(r.label.latin)) || {};
     return browserResultFromItem({ ...cat, ...r.label, name_en: cat.name_en || r.label.name }, {
       scan_id: scanId,
-      sources: `${r.label.sources || "National Geographic"} (Model FaunaScan, browser)`,
+      sources: `${r.label.sources || "National Geographic"} (Model Satwa, browser)`,
       animal_mass: 1,
       confidence: r.confidence,
       top3,
@@ -690,7 +690,7 @@ async function loadInfo() {
     SERVER_MODE = h.mode || "unknown";
     const verCount = h.verified_count || (SERVER_MODE === "netlify_serverless" ? loadVerifiedBrowser().length : 0);
     const ver = verCount ? ` · ${verCount} terverifikasi` : "";
-    const tag = h.custom_model ? "Model FaunaScan INT8 (server)" : SERVER_MODE === "netlify_serverless" ? "Model FaunaScan INT8 (browser)" : "MobileNetV2";
+    const tag = h.custom_model ? "Model Satwa INT8 (server)" : SERVER_MODE === "netlify_serverless" ? "Model Satwa INT8 (browser)" : "MobileNetV2";
     $("model-info").textContent = `${tag} · ${h.encyclopedia_total || h.classes} satwa (${h.venomous_count || 0} berbisa · ${h.pest_count || 0} hama${ver})`;
     if ($("spot-danger-count") && h.dangerous_count) {
       $("spot-danger-count").textContent = `${h.venomous_count || 0} berbisa · ${h.dangerous_count} berbahaya`;
@@ -1045,7 +1045,7 @@ function renderAutoSearchSection(r) {
 
 function modelLabel(r) {
   if (r.model_label) return r.model_label;
-  if (r.model === "custom") return `Model FaunaScan INT8 (${r.model_name || "server"})`;
+  if (r.model === "custom") return `Model Satwa INT8 (${r.model_name || "server"})`;
   if (r.model === "imagenet") return "MobileNetV2 ImageNet (server)";
   return "MobileNetV2 ImageNet di browser";
 }
@@ -1060,7 +1060,7 @@ function renderResult(r, roundTrip) {
   const lowConf = !r.recognized && r.model === "daun"
     ? `<p class="muted">⚠️ ${esc(r.fact)} ${esc(r.advice)}</p>`
     : !r.recognized
-    ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}${r.model === "custom" || r.model === "daun" ? ` di bawah ambang ${pct(r.threshold || 0)}` : `, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>`}).${r.model === "daun" ? " DaunScan hanya mengenal 38 kondisi daun dari 14 tanaman." : r.model === "custom" ? " Model FaunaScan hanya mengenal 36 spesies; coba juga model MobileNetV2 ImageNet." : groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
+    ? `<p class="muted">⚠️ Belum terkonfirmasi otomatis (keyakinan spesies ${pct(r.confidence)}${r.model === "custom" || r.model === "daun" ? ` di bawah ambang ${pct(r.threshold || 0)}` : `, skor domain fauna <b>${pct(r.animal_mass || 0)}</b>`}).${r.model === "daun" ? " DaunScan hanya mengenal 38 kondisi daun dari 14 tanaman." : r.model === "custom" ? " Model Satwa hanya mengenal 36 spesies; coba juga model MobileNetV2 ImageNet." : groupHint} Klik <b>✅ Verifikasi Hewan Ini</b> pada kandidat di bawah atau ketik namanya agar sistem langsung mempelajarinya.</p>`
     : r.verified_match
     ? `<p class="verified-note">✅ Teridentifikasi melalui <b>Verifikasi Pengguna &amp; Memori Visual</b>.</p>`
     : r.confidence < 0.55

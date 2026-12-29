@@ -1,4 +1,4 @@
-/* FaunaScan Pantau+: cuaca & risiko hama, ambang & titik rawan, indeks keanekaragaman,
+/* Pemantauan Lingkungan – Pantau+: cuaca & risiko hama, ambang & titik rawan, indeks keanekaragaman,
  * sensor lahan (simulasi) dan laporan siap cetak. Bergantung pada pantau.js (window.FaunaMonitor).
  */
 (function () {
@@ -355,7 +355,7 @@
     const now = new Date();
     const row = (cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
     return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"/>
-<title>Laporan Pemantauan Hama & Lingkungan – FaunaScan</title>
+<title>Laporan Pemantauan Hama & Lingkungan</title>
 <style>
   body{font:12pt/1.5 Georgia,serif;color:#111;margin:18mm 16mm;}
   h1{font:700 20pt/1.2 Arial,sans-serif;margin:0 0 4px}
@@ -370,7 +370,7 @@
   @page{size:A4;margin:0}
 </style></head><body>
 <h1>Laporan Pemantauan Hama &amp; Lingkungan</h1>
-<p class="meta">FaunaScan · dibuat ${now.toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short" })}${weather ? ` · lokasi cuaca: ${esc(weatherLoc.name)} (${weatherLoc.lat.toFixed(2)}, ${weatherLoc.lon.toFixed(2)})` : ""}</p>
+<p class="meta">Pemantauan Lingkungan · dibuat ${now.toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short" })}${weather ? ` · lokasi cuaca: ${esc(weatherLoc.name)} (${weatherLoc.lat.toFixed(2)}, ${weatherLoc.lon.toFixed(2)})` : ""}</p>
 
 <h2>1. Ringkasan</h2>
 <table>
@@ -412,7 +412,7 @@ ${agriSection()}
 ${list.slice(0, 50).map((r) => row([new Date(r.t).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }), esc(r.name) + (r.demo ? " (contoh)" : ""), esc(r.group), r.pest ? "Hama/invasif" : r.threat ? `Terancam (${esc(r.threat)})` : r.danger ? "Berbahaya" : "-", `${(r.conf * 100).toFixed(0)}%`, r.lat != null ? `${r.lat}, ${r.lon}` : "-"])).join("")}
 </table>
 ${list.some((r) => r.demo) ? `<p class="note">Baris bertanda "(contoh)" adalah data contoh untuk demonstrasi.</p>` : ""}
-<p class="note">Identifikasi oleh model AI FaunaScan (MobileNetV2 INT8) dapat keliru; pastikan temuan penting diverifikasi oleh petugas.</p>
+<p class="note">Identifikasi oleh model AI Pemantauan Lingkungan (MobileNetV2 INT8) dapat keliru; pastikan temuan penting diverifikasi oleh petugas.</p>
 </body></html>`;
   }
 

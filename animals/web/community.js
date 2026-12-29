@@ -1,4 +1,4 @@
-/* FaunaScan Peta Bersama: berbagi temuan secara anonim (opt-in) dan melihat temuan pengguna lain.
+/* Pemantauan Lingkungan – Peta Bersama: berbagi temuan secara anonim (opt-in) dan melihat temuan pengguna lain.
  * Server: Netlify Function /.netlify/functions/community (Netlify Blobs). Lokasi dibulatkan ±1 km.
  */
 (function () {

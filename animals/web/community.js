@@ -34,7 +34,7 @@
       msg(`"${rec.name}" dibagikan ke peta bersama.`);
       load();
     } catch {
-      msg("Temuan tidak dibagikan: peta bersama hanya tersedia di versi online.");
+      msg("Temuan tidak dibagikan: peta bersama belum aktif di server ini.");
     }
   }
 
@@ -48,7 +48,7 @@
       items = Array.isArray(j.items) ? j.items : [];
       await render();
     } catch {
-      box.innerHTML = `<p class="muted">Peta bersama belum bisa dimuat. Fitur ini berjalan di versi online (animalspeida.netlify.app).</p>`;
+      box.innerHTML = `<p class="muted">Peta bersama belum aktif di server ini. Fitur lain tetap bisa dipakai.</p>`;
     }
   }
 

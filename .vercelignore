@@ -1,0 +1,15 @@
+# Hanya web statis + fungsi Node yang dideploy ke Vercel.
+# Kode Python (FastAPI, pelatihan) dan Android tidak ikut, agar tidak terdeteksi sebagai fungsi Python raksasa.
+animals/android
+animals/api
+animals/cli
+animals/ml
+animals/notebooks
+animals/docs
+animals/models
+animals/scripts
+animals/requirements*.txt
+animals/*.py
+**/__pycache__
+*.ipynb
+animals/benchmark

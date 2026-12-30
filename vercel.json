@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --omit=dev",
+  "buildCommand": "",
+  "outputDirectory": "animals/web",
+  "functions": {
+    "api/vfn.js": { "includeFiles": "netlify/functions/encyclopedia.json", "maxDuration": 20 },
+    "api/community.mjs": { "maxDuration": 10 }
+  },
+  "rewrites": [
+    { "source": "/static/:path*", "destination": "/:path*" },
+    { "source": "/.netlify/functions/community", "destination": "/api/community" },
+    { "source": "/api/:path((?!vfn|community).*)", "destination": "/api/vfn?p=:path" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" }
+    ]},
+    { "source": "/(index.html|app.js|style.css)?", "headers": [
+      { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, max-age=0" }
+    ]}
+  ]
+}
